@@ -1,7 +1,7 @@
 import { NavTabId } from '../types/navbar';
 import { MagarWordEntry } from '../data/wikibooksVocabulary';
 
-export type WorkspaceId = 'heritage' | 'language-lab' | 'scribe-studio';
+export type WorkspaceId = 'home' | 'learn' | 'script' | 'heritage';
 
 export interface WorkspaceSubTab {
   readonly id: NavTabId;
@@ -22,54 +22,70 @@ export interface WorkspaceConfig {
   readonly defaultTab: NavTabId;
 }
 
+/**
+ * The four destinations of the bottom tab bar (phones) and side rail (md+).
+ * Every screen belongs to exactly one destination; sub-sections render as a segmented row.
+ */
 export const WORKSPACES: readonly WorkspaceConfig[] = [
   {
-    id: 'heritage',
-    label: 'Cultural Heritage & Dialects',
-    nepaliLabel: 'संस्कृति र भाषाहरू',
-    iconName: 'Compass',
-    description: 'Magar history, clan demography, 11th-century inscriptions, and comparative dialects.',
-    tabs: ['dialects', 'library', 'clans', 'home'] as const,
-    subTabs: [
-      { id: 'dialects', label: 'Dialect Matrix', nepaliLabel: 'भाषा तुलना', iconName: 'Compass' },
-      { id: 'library', label: 'Heritage Manuscripts', nepaliLabel: 'ऐतिहासिक पाण्डुलिपि', iconName: 'ScrollText' },
-      { id: 'clans', label: 'Clans & Demography', nepaliLabel: 'थर र जनसङ्ख्या', iconName: 'Users' },
-      { id: 'home', label: 'Introduction', nepaliLabel: 'परिचय', iconName: 'Home' },
-    ],
-    defaultTab: 'dialects',
+    id: 'home',
+    label: 'Home',
+    nepaliLabel: 'घर',
+    iconName: 'Home',
+    description: 'The family courtyard: meet words where they live, and remember them with the family.',
+    tabs: ['home'] as const,
+    subTabs: [{ id: 'home', label: 'Courtyard', nepaliLabel: 'आँगन', iconName: 'Home' }],
+    defaultTab: 'home',
   },
   {
-    id: 'language-lab',
-    label: 'Language Lab & Vocabulary',
-    nepaliLabel: 'शब्दावली र सिकाइ',
+    id: 'learn',
+    label: 'Learn',
+    nepaliLabel: 'सिकाइ',
     iconName: 'Languages',
-    description: 'Categorized vocabulary explorer, split-view word dossier, and lesson challenges.',
-    tabs: ['words', 'lab', 'wardrobe'] as const,
+    description: 'Learn inside illustrated village scenes, then practise with lessons and dialogues. The word library and dialect comparison are there for lookup.',
+    tabs: ['scenes', 'lab', 'conversations', 'words', 'dialects'] as const,
     subTabs: [
-      { id: 'words', label: 'Vocabulary Explorer', nepaliLabel: 'शब्दावली', iconName: 'Languages' },
-      { id: 'lab', label: 'Lesson Challenges', nepaliLabel: 'पाठ अभ्यास', iconName: 'BookOpen' },
-      { id: 'wardrobe', label: 'Avatar Wardrobe', nepaliLabel: 'परम्परागत भेषभूषा', iconName: 'Crown' },
+      { id: 'scenes', label: 'Scenes', nepaliLabel: 'दृश्य', iconName: 'Sunrise' },
+      { id: 'lab', label: 'Lessons', nepaliLabel: 'पाठ अभ्यास', iconName: 'BookOpen' },
+      { id: 'conversations', label: 'Dialogues', nepaliLabel: 'दैनिक कुराकानी', iconName: 'MessageSquare' },
+      { id: 'words', label: 'Word library', nepaliLabel: 'शब्दावली', iconName: 'Languages' },
+      { id: 'dialects', label: 'Dialects', nepaliLabel: 'भाषिका तुलना', iconName: 'Compass' },
     ],
-    defaultTab: 'words',
+    defaultTab: 'scenes',
   },
   {
-    id: 'scribe-studio',
-    label: 'Scribe Studio & Calligraphy',
-    nepaliLabel: 'अक्खा लिपि स्टुडियो',
+    id: 'script',
+    label: 'Script',
+    nepaliLabel: 'अक्खा लिपि',
     iconName: 'Edit3',
-    description: 'Akkha script sand-box tracing canvas, character charts, and virtual keyboard.',
-    tabs: ['sand', 'keyboard', 'references'] as const,
+    description: 'Trace Akkha Lipi in sand and type it on the virtual keyboard.',
+    tabs: ['sand', 'keyboard'] as const,
     subTabs: [
-      { id: 'sand', label: 'Sand Tracing Canvas', nepaliLabel: 'बालुवा रेखाङ्कन', iconName: 'Edit3' },
-      { id: 'keyboard', label: 'Scribe Keyboard', nepaliLabel: 'भर्चुअल किबोर्ड', iconName: 'Keyboard' },
-      { id: 'references', label: 'Bibliography & Sources', nepaliLabel: 'स्रोत तथा ग्रन्थसूची', iconName: 'Bookmark' },
+      { id: 'sand', label: 'Trace', nepaliLabel: 'बालुवा रेखाङ्कन', iconName: 'Edit3' },
+      { id: 'keyboard', label: 'Keyboard', nepaliLabel: 'भर्चुअल किबोर्ड', iconName: 'Keyboard' },
     ],
     defaultTab: 'sand',
+  },
+  {
+    id: 'heritage',
+    label: 'Heritage',
+    nepaliLabel: 'सम्पदा',
+    iconName: 'ScrollText',
+    description: 'The Roots Path, dances, history, clans, traditional attire and the sources behind it all.',
+    tabs: ['path', 'library', 'clans', 'wardrobe', 'references'] as const,
+    subTabs: [
+      { id: 'path', label: 'Roots Path', nepaliLabel: 'जराको बाटो', iconName: 'Route' },
+      { id: 'library', label: 'Archive', nepaliLabel: 'सम्पदा र नृत्य', iconName: 'ScrollText' },
+      { id: 'clans', label: 'Clans', nepaliLabel: 'थर र जनसङ्ख्या', iconName: 'Users' },
+      { id: 'wardrobe', label: 'Attire', nepaliLabel: 'परम्परागत भेषभूषा', iconName: 'Crown' },
+      { id: 'references', label: 'Sources', nepaliLabel: 'स्रोत तथा ग्रन्थसूची', iconName: 'Bookmark' },
+    ],
+    defaultTab: 'path',
   },
 ] as const;
 
 /**
- * Maps any legacy NavTabId to its parent WorkspaceId.
+ * Maps any NavTabId to its parent WorkspaceId.
  */
 export function getWorkspaceForTab(tab: NavTabId): WorkspaceId {
   for (const workspace of WORKSPACES) {
@@ -77,7 +93,17 @@ export function getWorkspaceForTab(tab: NavTabId): WorkspaceId {
       return workspace.id;
     }
   }
-  return 'heritage';
+  return 'home';
+}
+
+/** The sub-section config (label, Nepali label, icon) for a tab. */
+export function getSubTab(tab: NavTabId): WorkspaceSubTab {
+  for (const workspace of WORKSPACES) {
+    for (const sub of workspace.subTabs) {
+      if (sub.id === tab) return sub;
+    }
+  }
+  return WORKSPACES[0].subTabs[0];
 }
 
 /**

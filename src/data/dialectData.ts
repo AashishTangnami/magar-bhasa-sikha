@@ -174,7 +174,7 @@ export const COMPARATIVE_VOCABULARY: VocabularyItem[] = [
       akkha: '𑀆𑀫𑀸',
     },
     kham: {
-      word: 'Aama / Mui',
+      word: 'Mui / Aama',
       deva: 'मुई / आमा',
       phonetic: 'moo-ee',
       akkha: '𑀫𑀼𑀇',

@@ -1,7 +1,7 @@
 import React from 'react';
 import { AvatarWardrobeProps, AvatarCategoryFilter } from '../types/avatarWardrobe';
 import { AVATAR_CATEGORY_FILTERS } from '../constants/avatarWardrobe';
-import { Check, Lock } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { formatUnboxedMetadata } from '../utils/perception-impeccable-harness';
 
 const getCategoryLabel = (category: string): string => {
@@ -11,9 +11,7 @@ const getCategoryLabel = (category: string): string => {
 };
 
 export const AvatarWardrobe: React.FC<AvatarWardrobeProps> = ({
-  userStats,
   avatarItems,
-  onUnlockItem,
   onToggleEquip,
   className = '',
 }) => {
@@ -41,47 +39,32 @@ export const AvatarWardrobe: React.FC<AvatarWardrobeProps> = ({
   return (
     <div id="cultural-avatar-wardrobe" className={`space-y-8 pb-12 ${className}`}>
       {/* Editorial Header */}
-      <section className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b border-stone-200 dark:border-stone-800">
-        <div className="space-y-2 max-w-2xl">
-          <div className="text-[11px] font-mono uppercase tracking-wider text-amber-800 dark:text-amber-400 font-semibold">
+      <section className="reveal flex flex-col gap-4 pb-6 border-b border-line">
+        <div className="space-y-2">
+          <div className="text-xs text-amber-800 dark:text-amber-400 font-semibold">
             {formatUnboxedMetadata(['पहिरन तथा गहना', 'Heritage Wardrobe', `${avatarItems.length} Regalia`])}
           </div>
           <h1 className="text-2xl sm:text-3xl font-heading font-black tracking-tight text-stone-900 dark:text-stone-100">
             Magar Cultural Avatar &amp; Attire
           </h1>
           <p className="text-sm text-stone-600 dark:text-stone-400 leading-relaxed">
-            Dress the avatar in traditional ornaments, headwear and hand-woven textiles of the Magarat hills. Equip pieces to see them on the live figure.
+            Dress the avatar in traditional ornaments, headwear and hand-woven textiles of the Magarat hills. Choose pieces to see them on the figure.
           </p>
         </div>
 
-        <div className="p-4 rounded-2xl border lg:w-72 shrink-0 flex items-center justify-between gap-4 bg-stone-50/80 border-stone-200 dark:bg-stone-900/60 dark:border-stone-800">
-          <div>
-            <span className="text-[10px] block font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400">
-              Gold Balance
-            </span>
-            <span className="font-bold font-mono tabular-nums text-stone-900 dark:text-white">
-              <span className="text-amber-700 dark:text-amber-400">◎</span> {userStats.mundriCount} Mundri
-            </span>
-          </div>
-          <div className="text-right">
-            <span className="text-[10px] block font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400">
-              Equipped
-            </span>
-            <span className="font-bold font-mono tabular-nums text-stone-900 dark:text-white">
-              {equippedCount} / {avatarItems.length}
-            </span>
-          </div>
-        </div>
+        <p className="text-sm text-stone-600 dark:text-stone-400 tabular-nums">
+          Wearing {equippedCount} of {avatarItems.length} pieces
+        </p>
       </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="space-y-6">
         {/* Left: Live Visualizer on a warm stone pedestal */}
-        <div className="lg:col-span-5 flex flex-col items-center justify-center rounded-2xl border p-5 relative overflow-hidden bg-stone-100/70 border-stone-200 dark:bg-stone-950/60 dark:border-stone-800">
+        <div className="reveal flex flex-col items-center justify-center rounded-2xl border p-5 relative overflow-hidden bg-surface-0 border-line">
           <div className="text-center mb-3 z-10">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400">
+            <span className="text-xs text-stone-500 dark:text-stone-400">
               Live Preview
             </span>
-            <h4 className="text-sm font-heading font-bold text-stone-900 dark:text-white">
+            <h4 className="text-base font-heading font-bold text-stone-900 dark:text-white">
               Heritage Attire Visualizer
             </h4>
           </div>
@@ -261,7 +244,7 @@ export const AvatarWardrobe: React.FC<AvatarWardrobeProps> = ({
         </div>
 
         {/* Right: Wardrobe Items */}
-        <div className="lg:col-span-7 space-y-4">
+        <div className="reveal space-y-4">
           {/* Segmented Category Control */}
           <div className="flex items-center gap-1 p-1 rounded-xl border overflow-x-auto bg-stone-100/80 border-stone-200 dark:bg-stone-900/60 dark:border-stone-800">
             {AVATAR_CATEGORY_FILTERS.map((filter) => {
@@ -282,10 +265,8 @@ export const AvatarWardrobe: React.FC<AvatarWardrobeProps> = ({
             })}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[480px] overflow-y-auto pr-1">
+          <div className="grid grid-cols-1 @lg:grid-cols-2 gap-3">
             {filteredItems.map((item) => {
-              const canAfford = userStats.mundriCount >= item.costMundri;
-
               return (
                 <div
                   key={item.id}
@@ -293,33 +274,25 @@ export const AvatarWardrobe: React.FC<AvatarWardrobeProps> = ({
                   className={`p-4 rounded-xl border transition-all flex flex-col justify-between ${
                     item.isEquipped
                       ? 'bg-amber-50/60 border-amber-300 ring-1 ring-amber-400/40 dark:bg-amber-500/10 dark:border-amber-500/30 dark:ring-amber-400/30'
-                      : item.isUnlocked
-                      ? 'bg-white border-stone-200 hover:border-stone-300 dark:bg-stone-900/60 dark:border-stone-800 dark:hover:border-stone-700'
-                      : 'bg-stone-50 border-stone-200 opacity-75 dark:bg-stone-950/40 dark:border-stone-800/60'
+                      : 'bg-surface-1 border-line hover:border-line-strong'
                   }`}
                 >
                   <div>
-                    <div className="text-[10px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-1.5">
+                    <div className="text-xs text-stone-500 dark:text-stone-400 mb-1.5">
                       {getCategoryLabel(item.category)}
                     </div>
-                    <h5 className="font-heading font-bold text-xs text-stone-900 dark:text-white">
+                    <h5 className="font-heading font-bold text-sm text-stone-900 dark:text-white">
                       {item.name}{' '}
-                      <span className="font-devanagari font-normal text-stone-500 dark:text-stone-400">
+                      <span className="font-devanagari font-normal word-deva">
                         ({item.nepaliName})
                       </span>
                     </h5>
-                    <p className="text-[11px] text-stone-600 dark:text-stone-400 leading-relaxed mt-1">
+                    <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed mt-1">
                       {item.description}
                     </p>
                   </div>
 
-                  <div className="mt-3 pt-2 border-t border-stone-100 dark:border-stone-800/80 flex items-center justify-between">
-                    <span className="text-[11px] font-mono text-stone-600 dark:text-stone-300">
-                      <span className="text-amber-700 dark:text-amber-400">◎</span>{' '}
-                      {item.costMundri === 0 ? 'Free' : `${item.costMundri} Mundri`}
-                    </span>
-
-                    {item.isUnlocked ? (
+                  <div className="mt-3 pt-2 border-t border-stone-100 dark:border-stone-800/80 flex justify-end">
                       <button
                         onClick={() => onToggleEquip(item)}
                         className={`min-h-11 flex items-center gap-1.5 px-3.5 rounded-xl text-xs font-semibold border transition-all active:scale-[0.98] cursor-pointer ${
@@ -329,25 +302,8 @@ export const AvatarWardrobe: React.FC<AvatarWardrobeProps> = ({
                         }`}
                       >
                         {item.isEquipped && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
-                        <span>{item.isEquipped ? 'Equipped' : 'Equip'}</span>
+                        <span>{item.isEquipped ? 'Wearing' : 'Wear'}</span>
                       </button>
-                    ) : (
-                      <button
-                        onClick={() => {
-                          if (canAfford) onUnlockItem(item);
-                        }}
-                        disabled={!canAfford}
-                        title={canAfford ? undefined : `You need ${item.costMundri} Mundri. Complete lessons to earn more.`}
-                        className={`min-h-11 flex items-center gap-1.5 px-3.5 rounded-xl text-xs font-bold transition-all active:scale-[0.98] ${
-                          canAfford
-                            ? 'bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 dark:border-transparent dark:bg-stone-100 dark:hover:bg-white dark:text-stone-900 cursor-pointer shadow-xs'
-                            : 'bg-stone-100 text-stone-400 dark:bg-stone-900 dark:text-stone-600 cursor-not-allowed'
-                        }`}
-                      >
-                        <Lock className="w-3.5 h-3.5" />
-                        <span>Unlock</span>
-                      </button>
-                    )}
                   </div>
                 </div>
               );

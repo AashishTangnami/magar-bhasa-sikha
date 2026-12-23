@@ -10,8 +10,11 @@ export type PracticeMode = 'mcq' | 'script' | 'match';
 export type ViewMode = 'split' | 'grid' | 'list';
 
 export interface MagarWordsLearnerProps {
-  onAwardXP?: (xp: number, mundri: number) => void;
+  /** The learner knows or wants to keep this word: it joins the words the family asks about */
+  onKeepWord?: (wordId: string) => void;
   className?: string;
+  /** Index into WIKIBOOKS_MAGAR_VOCABULARY to open in the dossier (from global search / word of the day) */
+  focusWordIndex?: number;
 }
 
 export interface VocabCategory {

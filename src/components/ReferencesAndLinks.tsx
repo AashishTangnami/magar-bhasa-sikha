@@ -1,3 +1,4 @@
+import { NavTabId } from '../types/navbar';
 import React, { useState, useMemo, useRef } from 'react';
 import { matchSearchIndex } from '../utils/search-index';
 import { REFERENCE_SEARCH_INDEX } from '../utils/search-indexes';
@@ -7,7 +8,7 @@ import { formatUnboxedMetadata } from '../utils/perception-impeccable-harness';
 import { useSafeTimeout } from '../hooks/useSafeTimeout';
 
 interface ReferencesAndLinksProps {
-  onSelectTab: (tab: 'home' | 'words' | 'sand' | 'dialects' | 'library' | 'keyboard' | 'wardrobe' | 'references' | 'clans') => void;
+  onSelectTab: (tab: NavTabId) => void;
   className?: string;
 }
 
@@ -77,31 +78,31 @@ export const ReferencesAndLinks: React.FC<ReferencesAndLinksProps> = ({
   return (
     <div id="magar-references-directory" className={`space-y-8 pb-12 ${className}`}>
       {/* 1. Editorial Header */}
-      <section className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b border-stone-200 dark:border-stone-800">
-        <div className="space-y-2 max-w-3xl">
-          <div className="text-[11px] font-mono uppercase tracking-wider text-amber-800 dark:text-amber-400 font-semibold">
+      <section className="reveal flex flex-col gap-4 pb-6 border-b border-line">
+        <div className="space-y-2">
+          <div className="text-xs text-amber-800 dark:text-amber-400 font-semibold">
             {formatUnboxedMetadata(['सन्दर्भ तथा स्रोत निर्देशिका', 'Citations', 'Archives', 'Site Map'])}
           </div>
           <h1 className="text-2xl sm:text-3xl font-heading font-black tracking-tight text-stone-900 dark:text-stone-100">
             References, Archival Sources &amp; Links
           </h1>
           <p className="text-sm text-stone-600 dark:text-stone-400 leading-relaxed">
-            A verified bibliography of linguistic research, Language Commission reports, Unicode technical standards, historical chronicles and internal application navigation.
+            A bibliography of linguistic research, Language Commission reports, Unicode technical standards, historical chronicles and internal application navigation.
           </p>
         </div>
 
-        <div className="p-4 rounded-2xl border lg:w-64 shrink-0 bg-stone-50/80 border-stone-200 dark:bg-stone-900/60 dark:border-stone-800">
-          <span className="text-[10px] block font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400">
+        <div className="self-start px-4 py-3 rounded-2xl border bg-surface-1 border-line">
+          <span className="text-xs block text-stone-500 dark:text-stone-400">
             Indexed Sources
           </span>
-          <span className="font-bold font-mono tabular-nums text-stone-900 dark:text-white">
-            {REFERENCES_DATA.length} verified citations
+          <span className="font-bold tabular-nums text-stone-900 dark:text-white">
+            {REFERENCES_DATA.length} citations
           </span>
         </div>
       </section>
 
       {/* 2. Search & Segmented Category Control */}
-      <section className="space-y-3">
+      <section className="reveal space-y-3">
         <div className="relative">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400 dark:text-stone-500" />
           <input
@@ -110,7 +111,7 @@ export const ReferencesAndLinks: React.FC<ReferencesAndLinksProps> = ({
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by author, title, organization or keyword (e.g. Watters, Unicode, Kaike)"
             aria-label="Search references"
-            className="min-h-11 w-full pl-10 pr-12 py-2.5 rounded-xl text-xs sm:text-sm border transition-all outline-none bg-white border-stone-200 text-stone-900 placeholder:text-stone-400 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 dark:bg-stone-900/60 dark:border-stone-800 dark:text-white dark:placeholder:text-stone-500 dark:focus:border-amber-500/50"
+            className="min-h-11 w-full pl-10 pr-12 py-2.5 rounded-xl text-xs sm:text-sm border transition-all outline-none bg-surface-1 border-line text-stone-900 placeholder:text-stone-400 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 dark:text-white dark:placeholder:text-stone-500 dark:focus:border-amber-500/50"
           />
           {searchQuery && (
             <button
@@ -138,7 +139,7 @@ export const ReferencesAndLinks: React.FC<ReferencesAndLinksProps> = ({
                 }`}
               >
                 <span>{cat.label}</span>
-                <span className="font-mono text-[10px] tabular-nums text-stone-400 dark:text-stone-500">
+                <span className="text-xs tabular-nums text-stone-400 dark:text-stone-500">
                   {cat.count}
                 </span>
               </button>
@@ -149,13 +150,13 @@ export const ReferencesAndLinks: React.FC<ReferencesAndLinksProps> = ({
 
       {/* 3. Citation Cards */}
       {filteredReferences.length === 0 ? (
-        <div className="p-8 text-center rounded-2xl border bg-stone-50 border-stone-200 text-stone-600 dark:bg-stone-900/60 dark:border-stone-800 dark:text-stone-400">
+        <div className="p-8 text-center rounded-2xl border bg-surface-1 border-line text-stone-600 dark:text-stone-400">
           <Info className="w-6 h-6 mx-auto text-stone-400 mb-2" />
           <p className="text-sm font-semibold text-stone-900 dark:text-white">No citations match your search.</p>
           <p className="text-xs mt-1">Try broader terms or clear the search filter.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="reveal space-y-3">
           {filteredReferences.map((item) => {
             const isCopied = copiedId === item.id;
             const isInternal = item.category === 'sitemap';
@@ -163,18 +164,18 @@ export const ReferencesAndLinks: React.FC<ReferencesAndLinksProps> = ({
             return (
               <div
                 key={item.id}
-                className="p-5 rounded-xl border transition-all flex flex-col justify-between gap-4 group bg-white border-stone-200 hover:border-stone-300 hover:shadow-xs dark:bg-stone-900/60 dark:border-stone-800 dark:hover:border-stone-700"
+                className="p-5 rounded-xl border transition-all flex flex-col justify-between gap-4 group bg-surface-1 border-line hover:border-line-strong shadow-card"
               >
                 <div className="space-y-2.5">
-                  <div className="text-[10px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                  <div className="text-xs text-stone-500 dark:text-stone-400">
                     {formatUnboxedMetadata([item.category.replace('_', ' '), item.yearOrType])}
                   </div>
 
                   <div>
-                    <h3 className="text-sm font-bold font-heading leading-snug transition-colors text-stone-900 group-hover:text-amber-800 dark:text-white dark:group-hover:text-amber-400">
+                    <h3 className="text-base font-bold font-heading leading-snug transition-colors text-stone-900 group-hover:text-amber-800 dark:text-white dark:group-hover:text-amber-400">
                       {item.title}
                     </h3>
-                    <div className="text-xs font-devanagari mt-0.5 text-stone-500 dark:text-stone-400">
+                    <div className="text-xs font-devanagari mt-0.5 word-deva">
                       {item.titleNepali}
                     </div>
                     <div className="text-xs mt-1 text-stone-700 dark:text-stone-300">
@@ -187,7 +188,7 @@ export const ReferencesAndLinks: React.FC<ReferencesAndLinksProps> = ({
                     {item.description}
                   </p>
 
-                  <div className="text-[10px] font-mono text-stone-400 dark:text-stone-500">
+                  <div className="text-xs text-stone-400 dark:text-stone-500">
                     {formatUnboxedMetadata(item.tags.map((t) => `#${t}`))}
                   </div>
                 </div>
@@ -212,7 +213,7 @@ export const ReferencesAndLinks: React.FC<ReferencesAndLinksProps> = ({
                       <ExternalLink className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />
                     </a>
                   ) : (
-                    <span className="text-[11px] font-mono text-stone-500 dark:text-stone-400">
+                    <span className="text-xs text-stone-500 dark:text-stone-400">
                       Printed Reference
                     </span>
                   )}
@@ -237,10 +238,10 @@ export const ReferencesAndLinks: React.FC<ReferencesAndLinksProps> = ({
       )}
 
       {/* 4. Scholarly Attribution */}
-      <section className="p-5 rounded-2xl border flex flex-col sm:flex-row items-start gap-3.5 bg-amber-950/[0.02] border-amber-900/15 dark:bg-amber-500/[0.03] dark:border-amber-500/20">
+      <section className="reveal p-5 rounded-2xl border flex items-start gap-3.5 bg-amber-950/[0.02] border-amber-900/15 dark:bg-amber-500/[0.03] dark:border-amber-500/20">
         <Info className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
         <div className="space-y-1 text-xs leading-relaxed">
-          <span className="font-bold block text-stone-900 dark:text-stone-100">
+          <span className="font-heading text-base font-bold block text-stone-900 dark:text-stone-100">
             Scholarly Integrity &amp; Indigenous Open-Access Commitment
           </span>
           <p className="text-stone-600 dark:text-stone-400">

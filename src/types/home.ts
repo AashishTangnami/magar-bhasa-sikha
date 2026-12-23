@@ -1,22 +1,18 @@
-import React from 'react';
 import { DialectId, UserStats } from '../types';
+import { RecallBook } from '../utils/recall';
+import { NavTabId } from './navbar';
 
-export type AppTabId =
-  | 'home'
-  | 'words'
-  | 'sand'
-  | 'dialects'
-  | 'library'
-  | 'keyboard'
-  | 'wardrobe'
-  | 'references'
-  | 'clans'
-  | 'conversations';
+export type AppTabId = NavTabId;
 
 export interface MagarHomeIntroProps {
-  onSelectTab: (tab: AppTabId) => void;
+  onSelectTab: (tab: NavTabId) => void;
   userStats: UserStats;
   onSelectDialect: (dialect: DialectId) => void;
+  /** Words met so far and when each is asked again */
+  recall: RecallBook;
+  onMeetWord: (key: string) => void;
+  onAnswerWord: (key: string, correct: boolean) => void;
+  onOpenScene: (sceneId: string) => void;
 }
 
 export interface LearningModule {

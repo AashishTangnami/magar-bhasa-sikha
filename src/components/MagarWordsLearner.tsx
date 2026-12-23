@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   WIKIBOOKS_MAGAR_VOCABULARY,
   WIKIBOOKS_CONVERSATION_SAMPLE,
@@ -41,8 +42,9 @@ import { matchSearchIndex } from '../utils/search-index';
 import { VOCAB_SEARCH_INDEX } from '../utils/search-indexes';
 
 export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
-  onAwardXP,
+  onKeepWord,
   className = '',
+  focusWordIndex,
 }) => {
   const { isBright } = useTheme();
 
@@ -55,8 +57,45 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [viewMode, setViewMode] = useState<ViewMode>('split');
   const [selectedWord, setSelectedWord] = useState<MagarWordEntry>(
-    WIKIBOOKS_MAGAR_VOCABULARY[0]
+    WIKIBOOKS_MAGAR_VOCABULARY[focusWordIndex ?? 0] ?? WIKIBOOKS_MAGAR_VOCABULARY[0]
   );
+
+  // One reading column at every width: the word dossier opens as a bottom sheet instead of a side panel
+  const [dossierSheetOpen, setDossierSheetOpen] = useState(false);
+  const dossierRef = useRef<HTMLDivElement>(null);
+
+  const openWord = (item: MagarWordEntry) => {
+    setSelectedWord(item);
+    setDossierSheetOpen(true);
+  };
+
+  // A word picked from global search or the Home word of the day
+  useEffect(() => {
+    if (focusWordIndex === undefined) return;
+    const word = WIKIBOOKS_MAGAR_VOCABULARY[focusWordIndex];
+    if (!word) return;
+    setActiveTab('explorer');
+    setViewMode('split');
+    setSearchQuery('');
+    setSelectedCategory('all');
+    setSelectedPos('all');
+    openWord(word);
+  }, [focusWordIndex]);
+
+  useEffect(() => {
+    if (!dossierSheetOpen) return;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    dossierRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDossierSheetOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = overflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [dossierSheetOpen]);
 
   // User persistence state
   const [bookmarkedIds, setBookmarkedIds] = useState<string[]>(() => {
@@ -143,9 +182,7 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
     setMasteredIds((prev) =>
       isNew ? [...prev, id] : prev.filter((item) => item !== id)
     );
-    if (onAwardXP && isNew) {
-      onAwardXP(20, 1);
-    }
+    if (isNew) onKeepWord?.(id);
   };
 
   // Word Match Challenge
@@ -187,7 +224,7 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
   const checkMatch = (leftId: string, rightId: string) => {
     if (leftId === rightId) {
       setMatchedIds((prev) => [...prev, leftId]);
-      if (onAwardXP) onAwardXP(15, 1);
+      onKeepWord?.(leftId);
     }
     setSelectedLeft(null);
     setSelectedRight(null);
@@ -205,9 +242,6 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
       const isCorrect = newWords.every((w, i) => w === currentPuzzle.correctWords[i]);
       if (isCorrect) {
         setPuzzleSolved(true);
-        if (onAwardXP) {
-          onAwardXP(30, 2);
-        }
       }
     }
   };
@@ -245,7 +279,7 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
     const isCorrect = chosenWord.id === currentQuizWord.id;
     if (isCorrect) {
       setQuizScore((prev) => ({ correct: prev.correct + 1, total: prev.total + 1 }));
-      if (onAwardXP) onAwardXP(20, 1);
+      onKeepWord?.(currentQuizWord.id);
     } else {
       setQuizScore((prev) => ({ ...prev, total: prev.total + 1 }));
     }
@@ -267,59 +301,59 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
       className={`space-y-8 pb-16 transition-all ${className}`}
     >
       {/* 1. EDITORIAL HEADER & SCHOLARLY ANCHOR (Clean Unboxed Typography) */}
-      <section className="space-y-4 pt-2">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-stone-200 dark:border-stone-800">
-          <div className="space-y-2 max-w-2xl">
+      <section className="reveal space-y-4 pt-2">
+        <div className="flex flex-col gap-5 pb-6 border-b border-line">
+          <div className="space-y-2">
             {/* Cultural Kicker */}
-            <div className="text-xs font-mono tracking-wider uppercase text-amber-800 dark:text-amber-400 font-semibold">
+            <div className="text-xs text-amber-800 dark:text-amber-400 font-semibold">
               {formatUnboxedMetadata([
                 'मगर ढुट शब्द भण्डार',
                 'Living Lexicon Repository',
-                '128 Authenticated Entries',
+                `${WIKIBOOKS_MAGAR_VOCABULARY.length} entries`,
               ])}
             </div>
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-heading font-black tracking-tight text-stone-900 dark:text-stone-100">
+            <h1 className="text-2xl sm:text-3xl font-heading font-black tracking-tight text-stone-900 dark:text-stone-100">
               Akkha &amp; Magar Dhut Vocabulary
             </h1>
-            <p className="text-sm text-stone-700 dark:text-stone-300 leading-relaxed max-w-xl">
+            <p className="text-sm text-stone-700 dark:text-stone-300 leading-relaxed">
               Authentic Magar vocabulary cataloged with precise Nepali and English meanings, Romanized phonetics, and 11th-century Akkha Lipi calligraphy.
             </p>
           </div>
 
           {/* Minimalist Tabular Stats Dossier */}
           <div
-            className={`flex items-center gap-6 px-5 py-3 rounded-2xl border shrink-0 ${
+            className={`self-start grid grid-cols-3 gap-3 sm:flex sm:items-center sm:gap-6 px-4 sm:px-5 py-3 rounded-2xl border ${
               isBright
-                ? 'bg-stone-50/80 border-stone-200 text-stone-800'
-                : 'bg-stone-900/60 border-stone-800 text-stone-200'
+                ? 'bg-surface-0 border-line text-stone-800'
+                : 'bg-surface-1 border-line text-stone-200'
             }`}
           >
             <div className="text-left">
-              <span className="text-[10px] uppercase font-mono tracking-wider block text-stone-500 dark:text-stone-400">
+              <span className="text-xs block text-stone-500 dark:text-stone-400">
                 Lexicon
               </span>
-              <span className="text-lg font-bold font-mono tabular-nums text-stone-900 dark:text-white">
+              <span className="text-lg font-bold tabular-nums text-stone-900 dark:text-white">
                 {WIKIBOOKS_MAGAR_VOCABULARY.length}
               </span>
             </div>
-            <div className="h-8 w-px bg-stone-200 dark:bg-stone-800" />
+            <div className="hidden sm:block h-8 w-px bg-stone-200 dark:bg-stone-800" />
             <div className="text-left">
-              <span className="text-[10px] uppercase font-mono tracking-wider block text-stone-500 dark:text-stone-400">
-                Mastered
+              <span className="text-xs block text-stone-500 dark:text-stone-400">
+                Kept
               </span>
-              <span className="text-lg font-bold font-mono tabular-nums text-amber-700 dark:text-amber-400">
+              <span className="text-lg font-bold tabular-nums text-amber-700 dark:text-amber-400">
                 {masteredIds.length}{' '}
                 <span className="text-xs font-normal text-stone-500 dark:text-stone-400">
                   ({masteryPercent}%)
                 </span>
               </span>
             </div>
-            <div className="h-8 w-px bg-stone-200 dark:bg-stone-800" />
+            <div className="hidden sm:block h-8 w-px bg-stone-200 dark:bg-stone-800" />
             <div className="text-left">
-              <span className="text-[10px] uppercase font-mono tracking-wider block text-stone-500 dark:text-stone-400">
+              <span className="text-xs block text-stone-500 dark:text-stone-400">
                 Bookmarked
               </span>
-              <span className="text-lg font-bold font-mono tabular-nums text-stone-900 dark:text-white">
+              <span className="text-lg font-bold tabular-nums text-stone-900 dark:text-white">
                 {bookmarkedIds.length}
               </span>
             </div>
@@ -328,10 +362,12 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
 
         {/* 2. SERENE SEGMENTED TAB SELECTOR (Zero Arbitrary Pills, 44px Touch Targets) */}
         <div
-          className={`flex flex-wrap items-center gap-1.5 p-1 rounded-xl border ${
+          role="tablist"
+          aria-label="Vocabulary modes"
+          className={`flex items-center gap-1.5 p-1 rounded-xl border overflow-x-auto scrollbar-none snap-x ${
             isBright
-              ? 'bg-stone-100/70 border-stone-200'
-              : 'bg-stone-900/60 border-stone-800'
+              ? 'bg-surface-0 border-line'
+              : 'bg-surface-1 border-line'
           }`}
         >
           {[
@@ -346,8 +382,10 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
             return (
               <button
                 key={tab.id}
+                role="tab"
+                aria-selected={isActive}
                 onClick={() => setActiveTab(tab.id as WordsLearnerTab)}
-                className={`min-h-11 flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer select-none ${
+                className={`min-h-11 shrink-0 snap-start whitespace-nowrap flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all cursor-pointer select-none ${
                   isActive
                     ? isBright
                       ? 'bg-white text-stone-950 font-bold shadow-xs'
@@ -377,11 +415,11 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
       {/* VIEW TAB 1: LEXICON EXPLORER (Serene Split Dossier, Grid, or List) */}
       {/* ========================================================================= */}
       {activeTab === 'explorer' && (
-        <section className="space-y-6">
+        <section className="reveal space-y-6">
           {/* Streamlined Search & Filter Row (Cognitive Load Cap <= 4 Controls) */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div className="flex flex-col gap-3">
             {/* Search Input */}
-            <div className="relative flex-1">
+            <div className="relative">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400 pointer-events-none" />
               <input
                 type="text"
@@ -390,15 +428,15 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
                 placeholder="Search vocabulary in English, Nepali (पानी), or Magar (Jhorle, Mik)..."
                 className={`w-full min-h-11 border rounded-xl pl-10 pr-9 py-2.5 text-xs sm:text-sm transition-colors focus:outline-none ${
                   isBright
-                    ? 'bg-white border-stone-200 text-stone-900 placeholder:text-stone-400 focus:border-stone-900 focus:ring-1 focus:ring-stone-900 shadow-xs'
-                    : 'bg-stone-900/60 border-stone-800 text-stone-100 placeholder:text-stone-500 focus:border-stone-400 focus:ring-1 focus:ring-stone-400'
+                    ? 'bg-surface-1 border-line text-stone-900 placeholder:text-stone-400 focus:border-stone-900 focus:ring-1 focus:ring-stone-900 shadow-xs'
+                    : 'bg-surface-1 border-line text-stone-100 placeholder:text-stone-500 focus:border-stone-400 focus:ring-1 focus:ring-stone-400'
                 }`}
               />
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery('')}
                   aria-label="Clear search query"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 transition-colors"
+                  className="absolute right-1 top-1/2 -translate-y-1/2 min-h-11 min-w-11 flex items-center justify-center rounded-lg text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 transition-colors"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -406,7 +444,7 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
             </div>
 
             {/* Filter Dropdowns and View Controls */}
-            <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+            <div className="flex flex-wrap items-center gap-2">
               {/* Category Dropdown */}
               <select
                 value={selectedCategory}
@@ -414,8 +452,8 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
                 aria-label="Filter by Category"
                 className={`flex-1 min-w-[9rem] sm:flex-none min-h-11 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer focus:outline-none ${
                   isBright
-                    ? 'bg-white border-stone-200 text-stone-800 shadow-xs'
-                    : 'bg-stone-900/60 border-stone-800 text-stone-200'
+                    ? 'bg-surface-1 border-line text-stone-800 shadow-xs'
+                    : 'bg-surface-1 border-line text-stone-200'
                 }`}
               >
                 <option value="all">
@@ -442,8 +480,8 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
                 aria-label="Filter by Part of Speech"
                 className={`flex-1 min-w-[9rem] sm:flex-none min-h-11 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer focus:outline-none ${
                   isBright
-                    ? 'bg-white border-stone-200 text-stone-800 shadow-xs'
-                    : 'bg-stone-900/60 border-stone-800 text-stone-200'
+                    ? 'bg-surface-1 border-line text-stone-800 shadow-xs'
+                    : 'bg-surface-1 border-line text-stone-200'
                 }`}
               >
                 <option value="all">All Word Types</option>
@@ -460,13 +498,15 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
               <div
                 className={`flex items-center gap-1 p-1 rounded-xl border ${
                   isBright
-                    ? 'bg-stone-100/80 border-stone-200'
-                    : 'bg-stone-900/60 border-stone-800'
+                    ? 'bg-stone-100/80 border-line'
+                    : 'bg-surface-1 border-line'
                 }`}
               >
                 <button
                   onClick={() => setViewMode('split')}
-                  className={`min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
+                  aria-label="Split view"
+                  aria-pressed={viewMode === 'split'}
+                  className={`min-h-11 min-w-11 flex items-center justify-center px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
                     viewMode === 'split'
                       ? isBright
                         ? 'bg-white text-stone-900 shadow-xs font-bold'
@@ -479,7 +519,9 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
                 </button>
                 <button
                   onClick={() => setViewMode('grid')}
-                  className={`min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
+                  aria-label="Card grid"
+                  aria-pressed={viewMode === 'grid'}
+                  className={`min-h-11 min-w-11 flex items-center justify-center px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
                     viewMode === 'grid'
                       ? isBright
                         ? 'bg-white text-stone-900 shadow-xs font-bold'
@@ -492,7 +534,9 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
                 </button>
                 <button
                   onClick={() => setViewMode('list')}
-                  className={`min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
+                  aria-label="Compact list"
+                  aria-pressed={viewMode === 'list'}
+                  className={`min-h-11 min-w-11 flex items-center justify-center px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
                     viewMode === 'list'
                       ? isBright
                         ? 'bg-white text-stone-900 shadow-xs font-bold'
@@ -524,15 +568,15 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
 
           {/* SPLIT VIEW (Primary Scholarly Layout - Serene & Uncrowded) */}
           {viewMode === 'split' && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              {/* Left Column: Scannable Word Stream */}
-              <div className="lg:col-span-7 space-y-3 max-h-[680px] overflow-y-auto pr-1">
+            <div>
+              {/* Scannable Word Stream: the page scrolls, not a box inside it */}
+              <div className="space-y-3">
                 {filteredWords.length === 0 ? (
                   <div
                     className={`p-12 text-center rounded-2xl border ${
                       isBright
-                        ? 'bg-stone-50/80 border-stone-200 text-stone-600'
-                        : 'bg-stone-900/60 border-stone-800 text-stone-400'
+                        ? 'bg-surface-0 border-line text-stone-600'
+                        : 'bg-surface-1 border-line text-stone-400'
                     }`}
                   >
                     <BookOpen className="w-8 h-8 mx-auto mb-3 opacity-40" />
@@ -550,23 +594,32 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
                     return (
                       <div
                         key={item.id}
-                        onClick={() => setSelectedWord(item)}
+                        role="button"
+                        tabIndex={0}
+                        aria-pressed={isSelected}
+                        onClick={() => openWord(item)}
+                        onKeyDown={(e) => {
+                          if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                            e.preventDefault();
+                            openWord(item);
+                          }
+                        }}
                         className={`min-h-[56px] p-4 rounded-xl border transition-all cursor-pointer flex flex-wrap items-center justify-between gap-x-4 gap-y-2 select-none active:scale-[0.99] ${
                           isSelected
                             ? isBright
                               ? 'bg-white border-amber-300 ring-2 ring-amber-400/40 text-stone-900 shadow-sm'
                               : 'bg-stone-900/80 border-amber-500/40 ring-2 ring-amber-400/30 text-white shadow-md'
                             : isBright
-                            ? 'bg-white hover:bg-stone-50 border-stone-200 text-stone-800 shadow-xs'
-                            : 'bg-stone-900/50 hover:bg-stone-800/80 border-stone-800 text-stone-300'
+                            ? 'bg-surface-1 hover:bg-stone-50 border-line text-stone-800 shadow-xs'
+                            : 'bg-surface-1 hover:bg-stone-800/80 border-line text-stone-300'
                         }`}
                       >
                         <div className="flex-1 min-w-[12rem]">
                           {/* Unboxed Metadata (Zero-Pill Discipline) */}
-                          <div className="text-[11px] font-mono text-stone-500 dark:text-stone-400 mb-1">
+                          <div className="text-xs text-stone-500 dark:text-stone-400 mb-1">
                             {formatVocabWordMetadata(item)}
                             {isMastered && (
-                              <span className="ml-2 font-semibold text-emerald-600 dark:text-emerald-400">
+                              <span className="ml-2 font-semibold text-amber-700 dark:text-amber-400">
                                 · Mastered ✓
                               </span>
                             )}
@@ -579,10 +632,10 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
 
                           {/* Romanized Magar + Devanagari Translation */}
                           <div className="flex flex-wrap items-baseline gap-x-2 text-xs mt-0.5">
-                            <span className="font-mono font-medium text-stone-700 dark:text-stone-200">
+                            <span className="font-medium text-stone-700 dark:text-stone-200">
                               {item.magarRoman}
                             </span>
-                            <span className="font-devanagari text-stone-500 dark:text-stone-400">
+                            <span className="font-devanagari word-deva">
                               · {item.nepali}
                             </span>
                           </div>
@@ -611,31 +664,58 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
                 )}
               </div>
 
-              {/* Right Column: Sticky Hero Word Dossier */}
-              <div className="lg:col-span-5 sticky top-24">
+              {/* Word Dossier: a bottom sheet at every width, portalled so no ancestor transform traps it */}
+              {dossierSheetOpen &&
+                createPortal(
+                  <>
+                <button
+                  type="button"
+                  aria-label="Close word details"
+                  tabIndex={-1}
+                  onClick={() => setDossierSheetOpen(false)}
+                  className="fixed inset-0 z-50 bg-stone-950/50 backdrop-blur-[2px] animate-fade cursor-default"
+                />
+              <div
+                ref={dossierRef}
+                tabIndex={-1}
+                role="dialog"
+                aria-modal={true}
+                aria-label="Word details"
+                className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-2xl max-h-[88dvh] overflow-y-auto overscroll-contain animate-sheet focus:outline-none"
+              >
                 <div
-                  className={`p-6 rounded-2xl border transition-colors ${
-                    isBright
-                      ? 'bg-stone-50/80 border-stone-200 text-stone-900 shadow-xs'
-                      : 'bg-stone-900/60 border-stone-800 text-stone-100 shadow-xl'
+                  className={`p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] rounded-t-3xl border border-b-0 transition-colors bg-surface-2 border-line shadow-float ${
+                    isBright ? 'text-stone-900' : 'text-stone-100'
                   }`}
                 >
+                  <div className="flex justify-center -mt-2 mb-3" aria-hidden="true">
+                    <span className="h-1 w-10 rounded-full bg-stone-300 dark:bg-stone-700" />
+                  </div>
                   {/* Header */}
                   <div className="flex items-center justify-between gap-2 mb-5 pb-3 border-b border-stone-200 dark:border-stone-800">
-                    <div className="text-xs font-mono uppercase tracking-wider text-amber-800 dark:text-amber-400 font-semibold">
+                    <div className="text-xs text-amber-800 dark:text-amber-400 font-semibold">
                       {formatUnboxedMetadata([
                         'Word Dossier',
                         selectedWord.category,
                         selectedWord.partOfSpeech,
                       ])}
                     </div>
+                    <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setDossierSheetOpen(false)}
+                      aria-label="Close word details"
+                      className="min-h-11 px-3 rounded-xl text-sm font-semibold text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800"
+                    >
+                      Done
+                    </button>
                     <button
                       onClick={(e) => handleToggleBookmark(selectedWord.id, e)}
                       aria-label="Bookmark word in dossier"
                       className={`min-h-11 min-w-11 flex items-center justify-center rounded-xl transition-colors cursor-pointer ${
                         isBright
-                          ? 'bg-white hover:bg-stone-100 text-stone-700 border border-stone-200 shadow-xs'
-                          : 'bg-stone-950 hover:bg-stone-800 text-stone-300 border border-stone-800'
+                          ? 'bg-surface-1 hover:bg-stone-100 text-stone-700 border border-line shadow-xs'
+                          : 'bg-surface-1 hover:bg-stone-800 text-stone-300 border border-line'
                       }`}
                     >
                       {bookmarkedIds.includes(selectedWord.id) ? (
@@ -644,23 +724,24 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
                         <Bookmark className="w-4 h-4" />
                       )}
                     </button>
+                    </div>
                   </div>
 
                   {/* Monumental Akkha Lipi Display Block */}
                   <div
                     className={`text-center py-7 px-4 rounded-xl mb-5 border ${
                       isBright
-                        ? 'bg-white border-stone-200 text-stone-900 shadow-xs'
-                        : 'bg-stone-950 border-stone-800 text-stone-100'
+                        ? 'bg-surface-1 border-line text-stone-900 shadow-xs'
+                        : 'bg-surface-1 border-line text-stone-100'
                     }`}
                   >
                     <div className="font-akkha text-5xl sm:text-6xl font-bold tracking-wider mb-2 text-amber-700 dark:text-amber-400">
                       {selectedWord.magarAkkha}
                     </div>
-                    <div className="font-devanagari text-xl font-bold text-stone-800 dark:text-stone-200">
+                    <div className="font-devanagari text-xl font-bold word-deva">
                       {selectedWord.magarDeva}
                     </div>
-                    <div className="text-xs font-mono mt-1 text-stone-500 dark:text-stone-400">
+                    <div className="text-xs mt-1 text-stone-500 dark:text-stone-400">
                       /{selectedWord.phonetic}/
                     </div>
                   </div>
@@ -668,28 +749,28 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
                   {/* Linguistic Meanings & Translations */}
                   <div className="space-y-4 mb-6 text-left">
                     <div>
-                      <span className="text-[10px] uppercase tracking-wider font-mono text-stone-500 dark:text-stone-400 block mb-0.5">
+                      <span className="text-xs text-stone-500 dark:text-stone-400 block mb-0.5">
                         English Meaning
                       </span>
-                      <h2 className="text-xl sm:text-2xl font-bold leading-snug text-stone-900 dark:text-white">
+                      <h2 className="text-xl sm:text-2xl font-heading font-bold leading-snug text-stone-900 dark:text-white">
                         {selectedWord.english}
                       </h2>
                     </div>
 
                     <div>
-                      <span className="text-[10px] uppercase tracking-wider font-mono text-stone-500 dark:text-stone-400 block mb-0.5">
+                      <span className="text-xs text-stone-500 dark:text-stone-400 block mb-0.5">
                         Nepali Translation (नेपाली अर्थ)
                       </span>
-                      <p className="text-base font-devanagari font-medium text-stone-700 dark:text-stone-300">
+                      <p className="text-base font-devanagari font-medium word-deva">
                         {selectedWord.nepali}
                       </p>
                     </div>
 
                     <div>
-                      <span className="text-[10px] uppercase tracking-wider font-mono text-stone-500 dark:text-stone-400 block mb-0.5">
+                      <span className="text-xs text-stone-500 dark:text-stone-400 block mb-0.5">
                         Romanized Magar Dhut
                       </span>
-                      <p className="text-base font-mono font-bold text-stone-900 dark:text-white">
+                      <p className="text-base font-bold text-stone-900 dark:text-white">
                         {selectedWord.magarRoman}
                       </p>
                     </div>
@@ -699,10 +780,10 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
                         className={`p-3.5 rounded-xl text-xs ${
                           isBright
                             ? 'bg-stone-100 text-stone-700 border border-stone-200/60'
-                            : 'bg-stone-950 text-stone-300 border border-stone-800'
+                            : 'bg-surface-1 text-stone-300 border border-line'
                         }`}
                       >
-                        <span className="font-bold text-[10px] uppercase font-mono block mb-1 text-amber-800 dark:text-amber-400">
+                        <span className="font-bold text-xs block mb-1 text-amber-800 dark:text-amber-400">
                           Etymology &amp; Breakdown:
                         </span>
                         {selectedWord.literalBreakdown}
@@ -713,11 +794,11 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
                       <div
                         className={`p-4 rounded-xl text-xs space-y-2 border ${
                           isBright
-                            ? 'bg-stone-100/70 border-stone-200'
-                            : 'bg-stone-950 border-stone-800'
+                            ? 'bg-surface-0 border-line'
+                            : 'bg-surface-1 border-line'
                         }`}
                       >
-                        <span className="font-bold text-[10px] uppercase font-mono block text-stone-500 dark:text-stone-400">
+                        <span className="font-bold text-xs block text-stone-500 dark:text-stone-400">
                           Conversational Example:
                         </span>
                         <div className="flex items-center justify-between gap-2">
@@ -741,7 +822,7 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
                       onClick={(e) => handleToggleMastered(selectedWord.id, e)}
                       className={`w-full min-h-11 px-5 py-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 active:scale-[0.98] cursor-pointer shadow-xs ${
                         masteredIds.includes(selectedWord.id)
-                          ? 'bg-emerald-600 text-white'
+                          ? 'bg-amber-700 text-white border-amber-700 dark:bg-amber-400 dark:text-stone-950 dark:border-amber-400'
                           : isBright
                           ? 'bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300'
                           : 'bg-stone-100 text-stone-900 hover:bg-white'
@@ -750,19 +831,22 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
                       <Check className="w-4 h-4" />
                       <span>
                         {masteredIds.includes(selectedWord.id)
-                          ? 'Mastered ✓ (+20 XP Earned)'
-                          : 'Mark as Mastered (+20 XP)'}
+                          ? 'Kept ✓ Your family will ask you about it'
+                          : 'Keep this word'}
                       </span>
                     </button>
                   </div>
                 </div>
               </div>
+                  </>,
+                  document.body
+                )}
             </div>
           )}
 
           {/* GRID VIEW (Serene Stone Cards) */}
           {viewMode === 'grid' && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-h-[640px] overflow-y-auto pr-1">
+            <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4">
               {filteredWords.map((item) => {
                 const isSelected = selectedWord.id === item.id;
                 const isMastered = masteredIds.includes(item.id);
@@ -778,14 +862,14 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
                           ? 'bg-white border-amber-300 ring-2 ring-amber-400/40 shadow-sm'
                           : 'bg-stone-900/80 border-amber-500/40 ring-2 ring-amber-400/30 text-white shadow-md'
                         : isBright
-                        ? 'bg-white hover:bg-stone-50 border-stone-200 text-stone-800 shadow-xs'
-                        : 'bg-stone-900/50 hover:bg-stone-800/80 border-stone-800 text-stone-300'
+                        ? 'bg-surface-1 hover:bg-stone-50 border-line text-stone-800 shadow-xs'
+                        : 'bg-surface-1 hover:bg-stone-800/80 border-line text-stone-300'
                     }`}
                   >
                     <div>
                       {/* Top Metadata */}
                       <div className="flex items-center justify-between gap-2 mb-2">
-                        <span className="text-[10px] font-mono text-stone-500 dark:text-stone-400">
+                        <span className="text-xs text-stone-500 dark:text-stone-400">
                           {formatVocabWordMetadata(item)}
                         </span>
                         <div className="flex items-center gap-1">
@@ -801,7 +885,7 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
                             )}
                           </button>
                           {isMastered && (
-                            <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                            <span className="text-xs font-bold text-amber-700 dark:text-amber-400" aria-label="Kept">
                               ✓
                             </span>
                           )}
@@ -820,7 +904,7 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
                     {/* Magar Dhut & Akkha Scripts */}
                     <div className="mt-4 pt-3 border-t border-stone-200 dark:border-stone-800 flex items-end justify-between gap-2">
                       <div>
-                        <div className="font-mono text-sm font-bold text-stone-900 dark:text-white">
+                        <div className="text-sm font-bold text-stone-900 dark:text-white">
                           {item.magarRoman}
                         </div>
                         <div className="text-xs text-stone-500 dark:text-stone-400 font-devanagari">
@@ -842,17 +926,17 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
             <div
               className={`rounded-2xl border overflow-hidden ${
                 isBright
-                  ? 'bg-white border-stone-200 shadow-xs'
-                  : 'bg-stone-900/60 border-stone-800'
+                  ? 'bg-surface-1 border-line shadow-xs'
+                  : 'bg-surface-1 border-line'
               }`}
             >
-              <div className="max-h-[600px] overflow-y-auto">
+              <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead
-                    className={`sticky top-0 z-10 border-b uppercase font-mono text-[10px] ${
+                    className={`border-b text-xs ${
                       isBright
-                        ? 'bg-stone-50 border-stone-200 text-stone-500'
-                        : 'bg-stone-950 border-stone-800 text-stone-400'
+                        ? 'bg-surface-0 border-line text-stone-500'
+                        : 'bg-surface-1 border-line text-stone-400'
                     }`}
                   >
                     <tr>
@@ -893,7 +977,7 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
                           <td className="p-3.5 text-stone-500 dark:text-stone-400 font-devanagari">
                             {item.nepali}
                           </td>
-                          <td className="p-3.5 font-mono text-stone-800 dark:text-stone-200">
+                          <td className="p-3.5 text-stone-800 dark:text-stone-200">
                             {item.magarRoman}
                           </td>
                           <td className="p-3.5 text-stone-600 dark:text-stone-400 font-devanagari">
@@ -905,15 +989,15 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
                           <td className="p-3.5 text-center">
                             <button
                               onClick={(e) => handleToggleMastered(item.id, e)}
-                              className={`text-[10px] px-2.5 py-1 rounded-md font-semibold transition-colors ${
+                              className={`text-xs px-2.5 py-1 rounded-md font-semibold transition-colors ${
                                 isMastered
-                                  ? 'bg-emerald-600 text-white'
+                                  ? 'bg-amber-700 text-white border-amber-700 dark:bg-amber-400 dark:text-stone-950 dark:border-amber-400'
                                   : isBright
                                   ? 'bg-stone-100 hover:bg-stone-200 text-stone-700'
                                   : 'bg-stone-800 hover:bg-stone-700 text-stone-300'
                               }`}
                             >
-                              {isMastered ? 'Mastered' : 'Learn'}
+                              {isMastered ? 'Kept' : 'Keep'}
                             </button>
                           </td>
                         </tr>
@@ -931,7 +1015,7 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
       {/* VIEW TAB 2: FLASHCARDS (Serene Card Flip) */}
       {/* ========================================================================= */}
       {activeTab === 'flashcards' && (
-        <section className="space-y-6 max-w-2xl mx-auto text-center">
+        <section className="reveal space-y-6 text-center">
           <div className="flex items-center justify-between text-xs text-stone-500 dark:text-stone-400">
             <span>
               Card {flashcardIndex + 1} of {WIKIBOOKS_MAGAR_VOCABULARY.length}
@@ -949,11 +1033,11 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
                 onClick={() => setIsFlipped((prev) => !prev)}
                 className={`min-h-[300px] border rounded-3xl p-8 flex flex-col items-center justify-center cursor-pointer transition-all select-none relative ${
                   isBright
-                    ? 'bg-white hover:bg-stone-50 border-stone-200 text-stone-900 shadow-sm'
-                    : 'bg-stone-900/60 hover:bg-stone-900 border-stone-800 text-stone-100 shadow-xl'
+                    ? 'bg-surface-1 hover:bg-stone-50 border-line text-stone-900 shadow-sm'
+                    : 'bg-surface-1 hover:bg-stone-900 border-line text-stone-100 shadow-xl'
                 }`}
               >
-                <div className="text-[10px] text-stone-400 uppercase tracking-widest font-mono mb-4">
+                <div className="text-xs text-stone-400 mb-4">
                   {isFlipped
                     ? 'Magar Dhut Solution (समाधान)'
                     : 'Prompt (Click or Tap to Flip)'}
@@ -967,10 +1051,10 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
                     <p className="text-lg text-stone-500 dark:text-stone-400 font-devanagari font-medium">
                       {card.nepali}
                     </p>
-                    <p className="text-xs text-stone-400 font-mono">
+                    <p className="text-xs text-stone-400">
                       {formatVocabWordMetadata(card)}
                     </p>
-                    <p className="text-[11px] text-stone-500 pt-3">
+                    <p className="text-xs text-stone-500 pt-3">
                       Tap anywhere to reveal Akkha Lipi &amp; Magar word ↻
                     </p>
                   </div>
@@ -982,18 +1066,18 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
                     <div className="text-2xl font-bold text-stone-900 dark:text-white font-devanagari">
                       {card.magarDeva}
                     </div>
-                    <div className="text-xl font-mono text-stone-800 dark:text-stone-200 font-bold">
+                    <div className="text-xl text-stone-800 dark:text-stone-200 font-bold">
                       {card.magarRoman}
                     </div>
                     <p className="text-xs text-stone-500 dark:text-stone-400">
-                      Phonetic: <span className="font-mono">/{card.phonetic}/</span>
+                      Phonetic: <span className="">/{card.phonetic}/</span>
                     </p>
                     {card.literalBreakdown && (
                       <p
                         className={`text-xs p-3 rounded-xl max-w-md ${
                           isBright
                             ? 'bg-stone-100 text-stone-700'
-                            : 'bg-stone-950 text-stone-300 border border-stone-800'
+                            : 'bg-surface-1 text-stone-300 border border-line'
                         }`}
                       >
                         {card.literalBreakdown}
@@ -1018,8 +1102,8 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
               }}
               className={`min-h-11 px-5 py-2.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
                 isBright
-                  ? 'bg-white hover:bg-stone-100 border-stone-200 text-stone-700 shadow-xs'
-                  : 'bg-stone-900 hover:bg-stone-800 border-stone-800 text-stone-300'
+                  ? 'bg-surface-1 hover:bg-stone-100 border-line text-stone-700 shadow-xs'
+                  : 'bg-stone-900 hover:bg-stone-800 border-line text-stone-300'
               }`}
             >
               ← Previous
@@ -1032,7 +1116,7 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
               }}
               className={`min-h-11 px-5 py-2.5 rounded-xl text-xs font-bold border transition-colors flex items-center gap-2 cursor-pointer shadow-xs ${
                 masteredIds.includes(WIKIBOOKS_MAGAR_VOCABULARY[flashcardIndex].id)
-                  ? 'bg-emerald-600 text-white border-emerald-600'
+                  ? 'bg-amber-700 text-white border-amber-700 dark:bg-amber-400 dark:text-stone-950 dark:border-amber-400'
                   : isBright
                   ? 'bg-amber-100 hover:bg-amber-200 text-amber-950 border-amber-300'
                   : 'bg-stone-100 text-stone-900 border-stone-100 hover:bg-white'
@@ -1041,8 +1125,8 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
               <CheckCircle2 className="w-4 h-4" />
               <span>
                 {masteredIds.includes(WIKIBOOKS_MAGAR_VOCABULARY[flashcardIndex].id)
-                  ? 'Mastered ✓'
-                  : 'Mark Mastered (+20 XP)'}
+                  ? 'Kept ✓'
+                  : 'Keep this word'}
               </span>
             </button>
 
@@ -1055,8 +1139,8 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
               }}
               className={`min-h-11 px-5 py-2.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
                 isBright
-                  ? 'bg-white hover:bg-stone-100 border-stone-200 text-stone-700 shadow-xs'
-                  : 'bg-stone-900 hover:bg-stone-800 border-stone-800 text-stone-300'
+                  ? 'bg-surface-1 hover:bg-stone-100 border-line text-stone-700 shadow-xs'
+                  : 'bg-stone-900 hover:bg-stone-800 border-line text-stone-300'
               }`}
             >
               Next →
@@ -1069,13 +1153,13 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
       {/* VIEW TAB 3: PRACTICE ARENA (MCQ, Script Quiz, Word Match) */}
       {/* ========================================================================= */}
       {activeTab === 'practice' && (
-        <section className="space-y-6 max-w-2xl mx-auto">
+        <section className="reveal space-y-6">
           {/* Mode Sub-Navigation */}
           <div
             className={`flex items-center justify-center gap-1.5 p-1 rounded-xl border ${
               isBright
-                ? 'bg-stone-100 border-stone-200'
-                : 'bg-stone-900/60 border-stone-800'
+                ? 'bg-stone-100 border-line'
+                : 'bg-surface-1 border-line'
             }`}
           >
             {[
@@ -1107,8 +1191,8 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
             <div
               className={`border rounded-2xl p-6 sm:p-8 space-y-6 ${
                 isBright
-                  ? 'bg-white border-stone-200 text-stone-900 shadow-xs'
-                  : 'bg-stone-900/60 border-stone-800 text-stone-100 shadow-xl'
+                  ? 'bg-surface-1 border-line text-stone-900 shadow-xs'
+                  : 'bg-surface-1 border-line text-stone-100 shadow-xl'
               }`}
             >
               <div className="flex items-center justify-between text-xs text-stone-500 dark:text-stone-400">
@@ -1118,7 +1202,7 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
                     ? 'Vocabulary Translation'
                     : 'Akkha Script Recognition'}
                 </span>
-                <span className="font-mono font-bold text-amber-700 dark:text-amber-400">
+                <span className="font-bold text-amber-700 dark:text-amber-400">
                   Score: {quizScore.correct} / {quizScore.total}
                 </span>
               </div>
@@ -1156,25 +1240,25 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
               <div
                 role="radiogroup"
                 aria-label="Quiz answer choices"
-                className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+                className="grid grid-cols-1 @md:grid-cols-2 gap-3"
               >
                 {quizOptions.map((opt, idx) => {
                   const isChosen = selectedOption === idx;
                   const isCorrect = opt.id === currentQuizWord.id;
 
                   let cardStyle = isBright
-                    ? 'bg-stone-50 hover:bg-stone-100 border-stone-200 text-stone-900'
-                    : 'bg-stone-950 hover:bg-stone-800 border-stone-800 text-stone-100';
+                    ? 'bg-surface-0 hover:bg-stone-100 border-line text-stone-900'
+                    : 'bg-surface-1 hover:bg-stone-800 border-line text-stone-100';
 
                   if (isQuizAnswered) {
                     if (isCorrect) {
                       cardStyle = isBright
-                        ? 'bg-emerald-50 border-emerald-400 text-emerald-950 font-bold ring-1 ring-emerald-400'
-                        : 'bg-emerald-950/40 border-emerald-500 text-emerald-200 font-bold';
+                        ? 'bg-amber-50 border-amber-400 text-stone-900 font-bold ring-1 ring-amber-400'
+                        : 'bg-amber-500/10 border-amber-500/50 text-white font-bold ring-1 ring-amber-400/40';
                     } else if (isChosen) {
                       cardStyle = isBright
-                        ? 'bg-rose-50 border-rose-300 text-rose-900'
-                        : 'bg-rose-950/40 border-rose-800 text-rose-300';
+                        ? 'bg-stone-100 border-stone-300 text-stone-500 line-through decoration-stone-400'
+                        : 'bg-stone-900 border-stone-700 text-stone-400 line-through decoration-stone-500';
                     }
                   }
 
@@ -1207,8 +1291,8 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
                   <div className="text-xs">
                     {selectedOption !== null &&
                     quizOptions[selectedOption]?.id === currentQuizWord.id ? (
-                      <span className="text-emerald-600 dark:text-emerald-400 font-bold">
-                        ✓ Correct! (+20 XP, +1 Mundri)
+                      <span className="text-amber-700 dark:text-amber-400 font-bold">
+                        ✓ Correct
                       </span>
                     ) : (
                       <span className="text-stone-500 dark:text-stone-400">
@@ -1242,8 +1326,8 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
             <div
               className={`border rounded-2xl p-6 sm:p-8 space-y-6 ${
                 isBright
-                  ? 'bg-white border-stone-200 text-stone-900 shadow-xs'
-                  : 'bg-stone-900/60 border-stone-800 text-stone-100 shadow-xl'
+                  ? 'bg-surface-1 border-line text-stone-900 shadow-xs'
+                  : 'bg-surface-1 border-line text-stone-100 shadow-xl'
               }`}
             >
               <div className="flex items-center justify-between text-xs text-stone-500 dark:text-stone-400">
@@ -1260,7 +1344,7 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
               <div className="grid grid-cols-2 gap-4">
                 {/* Left Column (Magar Dhut) */}
                 <div className="space-y-2.5">
-                  <span className="text-[10px] text-stone-500 dark:text-stone-400 uppercase font-mono block text-center">
+                  <span className="text-xs text-stone-500 dark:text-stone-400 block text-center">
                     Magar Dhut Word
                   </span>
                   {matchPairs.map(({ left }) => {
@@ -1273,14 +1357,14 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
                         onClick={() => handleMatchSelect('left', left.id)}
                         className={`w-full min-h-[50px] p-3 rounded-xl border text-left transition-all cursor-pointer ${
                           isMatched
-                            ? 'opacity-40 bg-stone-100 dark:bg-stone-950 border-stone-200 dark:border-stone-800 text-stone-400 line-through'
+                            ? 'opacity-40 bg-stone-100 dark:bg-stone-950 border-line dark:border-stone-800 text-stone-400 line-through'
                             : isSelected
                             ? isBright
                               ? 'bg-amber-50 border-amber-400 text-stone-950 ring-1 ring-amber-400 font-bold'
                               : 'bg-stone-800 border-amber-400 text-amber-300 ring-1 ring-amber-400 font-bold'
                             : isBright
-                            ? 'bg-stone-50 hover:bg-stone-100 border-stone-200 text-stone-900'
-                            : 'bg-stone-950 hover:bg-stone-800 border-stone-800 text-stone-200'
+                            ? 'bg-surface-0 hover:bg-stone-100 border-line text-stone-900'
+                            : 'bg-surface-1 hover:bg-stone-800 border-line text-stone-200'
                         }`}
                       >
                         <div className="font-bold text-sm">{left.magarRoman}</div>
@@ -1294,7 +1378,7 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
 
                 {/* Right Column (English / Nepali) */}
                 <div className="space-y-2.5">
-                  <span className="text-[10px] text-stone-500 dark:text-stone-400 uppercase font-mono block text-center">
+                  <span className="text-xs text-stone-500 dark:text-stone-400 block text-center">
                     Meaning (English / नेपाली)
                   </span>
                   {matchPairs.map(({ right }) => {
@@ -1307,18 +1391,18 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
                         onClick={() => handleMatchSelect('right', right.id)}
                         className={`w-full min-h-[50px] p-3 rounded-xl border text-left transition-all cursor-pointer ${
                           isMatched
-                            ? 'opacity-40 bg-stone-100 dark:bg-stone-950 border-stone-200 dark:border-stone-800 text-stone-400 line-through'
+                            ? 'opacity-40 bg-stone-100 dark:bg-stone-950 border-line dark:border-stone-800 text-stone-400 line-through'
                             : isSelected
                             ? isBright
                               ? 'bg-amber-50 border-amber-400 text-stone-950 ring-1 ring-amber-400 font-bold'
                               : 'bg-stone-800 border-amber-400 text-amber-300 ring-1 ring-amber-400 font-bold'
                             : isBright
-                            ? 'bg-stone-50 hover:bg-stone-100 border-stone-200 text-stone-900'
-                            : 'bg-stone-950 hover:bg-stone-800 border-stone-800 text-stone-200'
+                            ? 'bg-surface-0 hover:bg-stone-100 border-line text-stone-900'
+                            : 'bg-surface-1 hover:bg-stone-800 border-line text-stone-200'
                         }`}
                       >
                         <div className="font-bold text-sm">{right.english}</div>
-                        <div className="font-devanagari text-xs text-stone-500 dark:text-stone-400">
+                        <div className="font-devanagari text-xs word-deva">
                           {right.nepali}
                         </div>
                       </button>
@@ -1331,12 +1415,13 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
                 <div
                   className={`border rounded-xl p-5 text-center space-y-2 ${
                     isBright
-                      ? 'bg-stone-50 border-stone-200 text-stone-900'
-                      : 'bg-stone-950 border-stone-800 text-stone-100'
+                      ? 'bg-surface-0 border-line text-stone-900'
+                      : 'bg-surface-1 border-line text-stone-100'
                   }`}
                 >
-                  <p className="font-bold text-sm">
-                    🎉 Outstanding! All 5 word pairs successfully matched! (+75 XP)
+                  <p className="font-bold text-sm inline-flex items-center justify-center gap-2">
+                    <Sparkles className="w-4 h-4 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden="true" />
+                    All five pairs matched
                   </p>
                   <button
                     onClick={initializeWordMatch}
@@ -1359,16 +1444,16 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
       {/* VIEW TAB 4: SENTENCE BUILDER */}
       {/* ========================================================================= */}
       {activeTab === 'builder' && (
-        <section className="space-y-6 max-w-2xl mx-auto">
+        <section className="reveal space-y-6">
           <div
             className={`border rounded-2xl p-6 sm:p-8 space-y-5 ${
               isBright
-                ? 'bg-white border-stone-200 text-stone-900 shadow-xs'
-                : 'bg-stone-900/60 border-stone-800 text-stone-100 shadow-xl'
+                ? 'bg-surface-1 border-line text-stone-900 shadow-xs'
+                : 'bg-surface-1 border-line text-stone-100 shadow-xl'
             }`}
           >
             <div className="flex items-center justify-between text-xs text-stone-500 dark:text-stone-400">
-              <span className="font-mono font-bold uppercase tracking-wider">
+              <span className="font-bold">
                 Puzzle {puzzleIndex + 1} of {sentencePuzzles.length}
               </span>
               <span>Translate English into Magar Syntax Order</span>
@@ -1392,7 +1477,7 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
               className={`min-h-[64px] border border-dashed rounded-xl p-3.5 flex flex-wrap items-center justify-center gap-2 ${
                 isBright
                   ? 'bg-stone-50 border-stone-300'
-                  : 'bg-stone-950 border-stone-800'
+                  : 'bg-surface-1 border-line'
               }`}
             >
               {userSelectedWords.length === 0 ? (
@@ -1403,7 +1488,7 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
                 userSelectedWords.map((w, idx) => (
                   <span
                     key={idx}
-                    className={`px-3.5 py-1.5 rounded-lg border font-bold font-mono text-sm shadow-xs ${
+                    className={`px-3.5 py-1.5 rounded-lg border font-bold text-sm shadow-xs ${
                       isBright
                         ? 'bg-white border-stone-300 text-stone-900'
                         : 'bg-stone-800 border-stone-700 text-white'
@@ -1420,13 +1505,13 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
               <div
                 className={`border rounded-xl p-5 text-center space-y-2 ${
                   isBright
-                    ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
-                    : 'bg-emerald-950/40 border-emerald-800 text-emerald-100'
+                    ? 'bg-amber-50 border-amber-200 text-stone-900'
+                    : 'bg-amber-500/10 border-amber-500/30 text-stone-100'
                 }`}
               >
                 <div className="flex items-center justify-center gap-2 font-bold text-sm">
                   <Award className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                  <span>Correct Translation! (+30 XP, +2 Mundri)</span>
+                  <span>That is the sentence</span>
                 </div>
                 <div className="text-3xl font-bold font-akkha text-amber-700 dark:text-amber-400">
                   {currentPuzzle.akkha}
@@ -1442,7 +1527,7 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
 
             {/* Scrambled Word Choices */}
             <div className="space-y-2 pt-2">
-              <span className="text-[11px] text-stone-500 dark:text-stone-400 block text-center">
+              <span className="text-xs text-stone-500 dark:text-stone-400 block text-center">
                 Available Word Tiles:
               </span>
               <div className="flex flex-wrap items-center justify-center gap-2">
@@ -1451,9 +1536,9 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
                     key={idx}
                     onClick={() => handleSelectWordInPuzzle(word)}
                     disabled={puzzleSolved}
-                    className={`min-h-11 px-4 py-2 rounded-xl font-mono text-xs font-bold border transition-all active:scale-95 disabled:opacity-50 cursor-pointer ${
+                    className={`min-h-11 px-4 py-2 rounded-xl text-xs font-bold border transition-all active:scale-95 disabled:opacity-50 cursor-pointer ${
                       isBright
-                        ? 'bg-stone-100 hover:bg-stone-200 border-stone-200 text-stone-900'
+                        ? 'bg-stone-100 hover:bg-stone-200 border-line text-stone-900'
                         : 'bg-stone-800 hover:bg-stone-700 border-stone-700 text-white'
                     }`}
                   >
@@ -1469,8 +1554,8 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
                 onClick={handleResetPuzzle}
                 className={`min-h-11 flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
                   isBright
-                    ? 'bg-white hover:bg-stone-100 border-stone-200 text-stone-700'
-                    : 'bg-stone-900 hover:bg-stone-800 border-stone-800 text-stone-300'
+                    ? 'bg-surface-1 hover:bg-stone-100 border-line text-stone-700'
+                    : 'bg-stone-900 hover:bg-stone-800 border-line text-stone-300'
                 }`}
               >
                 <RotateCcw className="w-3.5 h-3.5" />
@@ -1497,10 +1582,10 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
       {/* VIEW TAB 5: DIALOGUE STUDIO */}
       {/* ========================================================================= */}
       {activeTab === 'dialogue' && (
-        <section className="space-y-4 max-w-2xl mx-auto">
+        <section className="reveal space-y-4">
           <div className="flex items-center justify-between text-xs text-stone-500 dark:text-stone-400 border-b border-stone-200 dark:border-stone-800 pb-3">
             <span>Authentic Magar Dialogue (कुराकानी र संवाद)</span>
-            <span className="font-mono font-semibold">Dawa &amp; Tara Scenario</span>
+            <span className="font-semibold">Dawa &amp; Tara Scenario</span>
           </div>
 
           <div className="space-y-4">
@@ -1512,15 +1597,15 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
                   className={`p-5 rounded-2xl border transition-all ${
                     isSpeakerA
                       ? isBright
-                        ? 'bg-stone-50/90 border-stone-200 mr-6 sm:mr-10'
-                        : 'bg-stone-900/60 border-stone-800 mr-6 sm:mr-10'
+                        ? 'bg-stone-50/90 border-line mr-6 sm:mr-10'
+                        : 'bg-surface-1 border-line mr-6 sm:mr-10'
                       : isBright
                       ? 'bg-amber-50/50 border-amber-200/80 ml-6 sm:ml-10'
                       : 'bg-stone-900/90 border-amber-500/20 ml-6 sm:ml-10'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="text-[11px] font-mono font-bold uppercase text-stone-500 dark:text-stone-400">
+                    <span className="text-xs font-bold text-stone-500 dark:text-stone-400">
                       {conv.avatarRole}
                     </span>
                   </div>
@@ -1538,7 +1623,7 @@ export const MagarWordsLearner: React.FC<MagarWordsLearnerProps> = ({
                     <div className="text-xs text-stone-700 dark:text-stone-300 italic pt-1">
                       "{conv.english}"
                     </div>
-                    <p className="text-[10px] text-stone-500 dark:text-stone-400 font-mono pt-1">
+                    <p className="text-xs text-stone-500 dark:text-stone-400 pt-1">
                       {conv.breakdown}
                     </p>
                   </div>

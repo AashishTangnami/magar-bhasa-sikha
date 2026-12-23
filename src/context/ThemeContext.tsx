@@ -11,22 +11,27 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
+// Browser chrome colour (status bar / address bar) per theme: handmade paper and lamplight
+const THEME_COLOR: Record<Theme, string> = { bright: '#FDFAF3', dark: '#1C1612' };
+
+const readInitialTheme = (): Theme => {
+  // index.html already painted the saved or system theme onto <html>; adopt it
+  if (typeof document !== 'undefined') {
+    const root = document.documentElement;
+    if (root.classList.contains('light')) return 'bright';
+    if (root.classList.contains('dark')) return 'dark';
+  }
+  try {
+    const saved = localStorage.getItem('magar_app_theme');
+    if (saved === 'bright' || saved === 'dark') return saved;
+  } catch {
+    // storage unavailable
+  }
+  return 'bright';
+};
+
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [theme, setThemeState] = useState<Theme>(() => {
-    try {
-      const saved = localStorage.getItem('magar_app_theme');
-      if (saved === 'bright' || saved === 'dark') {
-        return saved;
-      }
-      // Check system preference
-      if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
-        return 'bright';
-      }
-    } catch {
-      // Fallback
-    }
-    return 'dark';
-  });
+  const [theme, setThemeState] = useState<Theme>(readInitialTheme);
 
   useEffect(() => {
     try {
@@ -36,19 +41,14 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
 
     const root = document.documentElement;
-    const body = document.body;
+    const bright = theme === 'bright';
+    root.classList.toggle('light', bright);
+    root.classList.toggle('theme-bright', bright);
+    root.classList.toggle('dark', !bright);
+    root.classList.toggle('theme-dark', !bright);
 
-    if (theme === 'bright') {
-      root.classList.remove('dark', 'theme-dark');
-      root.classList.add('light', 'theme-bright');
-      body.classList.remove('dark', 'theme-dark', 'bg-stone-950', 'text-stone-100');
-      body.classList.add('light', 'theme-bright', 'bg-stone-50', 'text-stone-900');
-    } else {
-      root.classList.remove('light', 'theme-bright');
-      root.classList.add('dark', 'theme-dark');
-      body.classList.remove('light', 'theme-bright', 'bg-stone-50', 'text-stone-900');
-      body.classList.add('dark', 'theme-dark', 'bg-stone-950', 'text-stone-100');
-    }
+    const metas = document.querySelectorAll('meta[name="theme-color"]');
+    for (let i = 0; i < metas.length; i++) metas[i].setAttribute('content', THEME_COLOR[theme]);
   }, [theme]);
 
   const toggleTheme = () => {

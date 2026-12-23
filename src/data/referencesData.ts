@@ -191,7 +191,7 @@ export const REFERENCES_DATA: ReferenceItem[] = [
     id: 'sitemap-words',
     category: 'sitemap',
     title: 'Vocabularies & Phrases Hub (शब्दकोश तथा शब्दावली)',
-    titleNepali: '५००+ शब्द, फ्ल्यासकार्ड, शब्द-जोडी खेल र दैनिक संवाद',
+    titleNepali: 'शब्द, फ्ल्यासकार्ड, शब्द-जोडी खेल र दैनिक संवाद',
     authorOrOrg: 'Akkha Magar Lexicon Engine',
     description: 'Extensive multi-dialect lexicon with search, Romanized phonetics, audio speech synthesis, interactive flashcards, word-tile memory games, and daily dialogues.',
     internalTab: 'words',

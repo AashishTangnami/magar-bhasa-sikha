@@ -48,7 +48,7 @@ describe('dead code stays removed', () => {
     const app = read('src/App.tsx');
     expect(app.includes('OnboardingModal')).toBe(false);
     expect(app.includes('onboardingComplete')).toBe(false);
-    // lesson completed, trace passed, vocabulary XP
+    // lesson completed, trace passed, scene completed
     expect((app.match(/setShowCelebration\(true\)/g) ?? []).length).toBe(3);
     expect(read('src/types.ts').includes('onboardingComplete')).toBe(false);
   });
@@ -63,13 +63,14 @@ describe('dead code stays removed', () => {
     const css = read('src/index.css');
     expect(css.includes('Yatra')).toBe(false);
     expect(read('index.html').includes('Yatra')).toBe(false);
-    expect(/h1, h2, h3, \.font-heading \{\s*font-family: 'Lexend', 'Mukta'/.test(css)).toBe(true);
+    expect(/h1, h2, h3, \.font-heading \{\s*font-family: 'Newsreader', 'Noto Serif Devanagari'/.test(css)).toBe(true);
   });
 
-  it('Cinzel is gone: headings use plain Lexend at real heavy weights', () => {
+  it('Cinzel is gone: headings use the Newsreader serif, UI keeps Lexend', () => {
     const html = read('index.html');
     expect(read('src/index.css').includes('Cinzel')).toBe(false);
     expect(html.includes('Cinzel')).toBe(false);
-    expect(/family=Lexend:wght@[\d;]*900/.test(html)).toBe(true);
+    expect(/family=Lexend:wght@[\d;]*700/.test(html)).toBe(true);
+    expect(/family=Newsreader:[^"&]*700/.test(html)).toBe(true);
   });
 });
