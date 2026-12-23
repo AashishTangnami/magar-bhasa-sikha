@@ -186,7 +186,7 @@ describe('scene engine', () => {
   });
 
   it('shows a reply as its example sentence when it has one, otherwise the word', () => {
-    expect(exchangeReplyText(resolveSeal('wb-thank-you')!).roman).toBe('Dherai sewa nāko!');
+    expect(exchangeReplyText(resolveSeal('wb-hello')!).roman).toBe('Jhorle aapa aama!');
     expect(exchangeReplyText(resolveSeal('wb-yes')!).roman).toBe('Aale / Ho');
   });
 

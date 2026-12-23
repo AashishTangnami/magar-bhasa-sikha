@@ -303,7 +303,7 @@ export const MAGARAT_HISTORY: HistoryItem[] = [
       { label: 'Primary Septs', value: 'Thapa, Rana, Ale, Pun, Roka, Gharti, Budha' },
       { label: 'Clan Priest', value: 'Bhusyal / Dhami / Jhankri (Shamanic Elders)' },
       { label: 'Kinship Custom', value: 'Sali-Bhena & Solti-Soltina sacred alliances' },
-      { label: 'Greeting Code', value: 'Jhorle (झोर्ले) / Sewaro / Namaste' }
+      { label: 'Greeting Code', value: 'Jhorle (झोर्ले) / Namaste' }
     ]
   },
   {
