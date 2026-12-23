@@ -48,5 +48,4 @@ export interface ConversationEvaluationResult {
   isCorrect: boolean;
   selectedOption: DialogueOption;
   explanation: string;
-  scoreBonus: number;
 }

@@ -1,16 +1,37 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const read = (rel: string) => readFileSync(resolve(process.cwd(), rel), 'utf8');
 
-describe('layout holds down to a 320px phone', () => {
-  it('Navbar keeps the menu button on screen at every width', () => {
-    const src = read('src/components/Navbar.tsx');
-    expect(src.includes('max-[359px]:hidden'), 'wordmark gives way below 360px').toBe(true);
-    expect(src.includes('whitespace-nowrap'), 'dialect pill stays on one line').toBe(true);
-    expect(src.includes('lg:hidden xl:flex'), 'metrics pill yields to the desktop nav at 1024px').toBe(true);
-    expect(/ref=\{mobileToggleRef\}[\s\S]{0,200}shrink-0/.test(src), 'menu toggle never shrinks').toBe(true);
+describe('mobile-first layout holds from a 320px phone up', () => {
+  it('a safe-area-aware thumb dock serves every width (no side rail)', () => {
+    const src = read('src/components/AppShell.tsx');
+    expect(src.includes('env(safe-area-inset-bottom)')).toBe(true);
+    expect(/<nav[^>]*aria-label="Primary"/.test(src)).toBe(true);
+    expect(/<nav[^>]*md:hidden/.test(src), 'dock must not hide on wider screens').toBe(false);
+    expect(src.includes('<aside'), 'no sidebar').toBe(false);
+  });
+
+  it('shell controls are at least 44px', () => {
+    const src = read('src/components/AppShell.tsx');
+    expect(src.includes('min-h-11 min-w-11')).toBe(true);
+    expect(src.includes('w-8 h-8')).toBe(false);
+  });
+
+  it('section tabs scroll horizontally with snap instead of wrapping', () => {
+    const src = read('src/components/AppShell.tsx');
+    expect(src.includes('overflow-x-auto')).toBe(true);
+    expect(src.includes('snap-x')).toBe(true);
+  });
+
+  it('no text smaller than 12px anywhere in the UI', () => {
+    const dir = resolve(process.cwd(), 'src/components');
+    for (const f of readdirSync(dir)) {
+      if (!statSync(resolve(dir, f)).isFile()) continue;
+      const src = read(`src/components/${f}`);
+      expect(/text-\[(8|9|10|11)px\]/.test(src), `${f} has sub-12px text`).toBe(false);
+    }
   });
 
   it('filter rows and stats wrap instead of widening the page', () => {
@@ -18,7 +39,6 @@ describe('layout holds down to a 320px phone', () => {
     const dialects = read('src/components/DialectMatrix.tsx');
     expect(words.includes('{/* Filter Dropdowns and View Controls */}\n            <div className="flex flex-wrap')).toBe(true);
     expect(dialects.includes('{/* Filter Dropdowns and View Controls */}\n          <div className="flex flex-wrap')).toBe(true);
-    expect(dialects.includes('flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-3')).toBe(true);
   });
 
   it('dropdowns wrap at a readable width instead of squeezing to "All C…"', () => {

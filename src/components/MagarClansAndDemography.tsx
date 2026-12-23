@@ -34,10 +34,10 @@ import { formatUnboxedMetadata } from '../utils/perception-impeccable-harness';
 import { useSafeTimeout } from '../hooks/useSafeTimeout';
 
 // Serene stone surface tokens (shared with Home hub aesthetic)
-const CARD = 'bg-white border-stone-200 dark:bg-stone-900/60 dark:border-stone-800';
-const INSET = 'bg-stone-50 border-stone-200 dark:bg-stone-950/60 dark:border-stone-800';
-const SEGMENT_TRACK = 'bg-stone-100/80 border-stone-200 dark:bg-stone-900/60 dark:border-stone-800';
-const SEGMENT_ACTIVE = 'bg-white text-stone-950 font-bold shadow-xs dark:bg-stone-800 dark:text-stone-100';
+const CARD = 'bg-surface-1 border-line';
+const INSET = 'bg-surface-0 border-line';
+const SEGMENT_TRACK = 'bg-surface-0 border-line';
+const SEGMENT_ACTIVE = 'bg-surface-2 text-stone-950 font-bold shadow-xs dark:bg-stone-800 dark:text-stone-100';
 const SEGMENT_IDLE = 'font-medium text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100';
 const BULLET = 'w-1 h-1 mt-1.5 rounded-full shrink-0 bg-amber-600 dark:bg-amber-400';
 
@@ -95,10 +95,10 @@ Sub-Clans (${clan.subClans.length}): ${clan.subClans.map((s) => `${s.name} (${s.
   return (
     <div id="magar-clans-demography-page" className={`space-y-8 pb-12 ${className}`}>
       {/* 1. Editorial Header & Segmented Switcher */}
-      <section className="space-y-6">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b border-stone-200 dark:border-stone-800">
-          <div className="space-y-2 max-w-3xl">
-            <div className="text-[11px] font-mono uppercase tracking-wider text-amber-800 dark:text-amber-400 font-semibold">
+      <section className="reveal space-y-6">
+        <div className="flex flex-col gap-4 pb-6 border-b border-line">
+          <div className="space-y-2">
+            <div className="text-xs text-amber-800 dark:text-amber-400 font-semibold">
               {formatUnboxedMetadata(['मगर थर, उपथर तथा जनसाङ्ख्यिकी', `${MAGAR_CLANS_DATA.length} Major Clans`, `${totalSubClansCount}+ Sub-clans`, '2021 Census'])}
             </div>
             <h1 className="text-2xl sm:text-3xl font-heading font-black tracking-tight text-stone-900 dark:text-stone-100">
@@ -109,7 +109,7 @@ Sub-Clans (${clan.subClans.length}): ${clan.subClans.map((s) => `${s.name} (${s.
             </p>
           </div>
 
-          <div className={`flex items-center gap-1 p-1 rounded-xl border shrink-0 overflow-x-auto ${SEGMENT_TRACK}`}>
+          <div className={`self-start max-w-full flex items-center gap-1 p-1 rounded-xl border overflow-x-auto ${SEGMENT_TRACK}`}>
             {CLAN_TABS.map((tab) => {
               const Icon = tab.icon;
               return (
@@ -129,20 +129,20 @@ Sub-Clans (${clan.subClans.length}): ${clan.subClans.map((s) => `${s.name} (${s.
         </div>
 
         {/* Demographic Highlights */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 @sm:grid-cols-2 gap-3">
           {DEMOGRAPHIC_METRICS.map((metric, index) => (
             <div key={index} className={`p-4 rounded-xl border ${CARD}`}>
-              <div className="text-[10px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-2">
+              <div className="text-xs text-stone-500 dark:text-stone-400 mb-2">
                 {metric.badge}
               </div>
-              <div className="text-2xl font-black font-mono tabular-nums tracking-tight text-stone-900 dark:text-white">
+              <div className="text-2xl font-black tabular-nums tracking-tight text-stone-900 dark:text-white">
                 {metric.value}
               </div>
               <div className="text-xs font-bold mt-1 text-stone-900 dark:text-white">{metric.title}</div>
-              <div className="text-[11px] font-devanagari mt-0.5 text-stone-500 dark:text-stone-400">
+              <div className="text-xs font-devanagari mt-0.5 word-deva">
                 {metric.titleNepali}
               </div>
-              <div className="text-[11px] mt-1 text-stone-600 dark:text-stone-400">
+              <div className="text-xs mt-1 text-stone-600 dark:text-stone-400">
                 {metric.subtitle}
               </div>
             </div>
@@ -152,9 +152,9 @@ Sub-Clans (${clan.subClans.length}): ${clan.subClans.map((s) => `${s.name} (${s.
 
       {/* TAB 1: CLANS & SUB-CLANS DIRECTORY */}
       {activeTab === 'clans' && (
-        <section className="space-y-5 animate-fadeIn">
-          <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3">
-            <div className="relative flex-1">
+        <section className="reveal space-y-5 animate-fadeIn">
+          <div className="flex flex-col gap-3">
+            <div className="relative">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400 dark:text-stone-500" />
               <input
                 type="text"
@@ -162,7 +162,7 @@ Sub-Clans (${clan.subClans.length}): ${clan.subClans.map((s) => `${s.name} (${s.
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search clan, sub-clan or district (e.g. Tangnami, Darlami, Arghakhanchi, Gaha)"
                 aria-label="Search clans"
-                className="min-h-11 w-full pl-10 pr-12 py-2.5 rounded-xl text-xs sm:text-sm border transition-all outline-none bg-white border-stone-200 text-stone-900 placeholder:text-stone-400 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 dark:bg-stone-900/60 dark:border-stone-800 dark:text-white dark:placeholder:text-stone-500 dark:focus:border-amber-500/50"
+                className="min-h-11 w-full pl-10 pr-12 py-2.5 rounded-xl text-xs sm:text-sm border transition-all outline-none bg-surface-1 border-line text-stone-900 placeholder:text-stone-400 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 dark:text-white dark:placeholder:text-stone-500 dark:focus:border-amber-500/50"
               />
               {searchQuery && (
                 <button
@@ -175,7 +175,7 @@ Sub-Clans (${clan.subClans.length}): ${clan.subClans.map((s) => `${s.name} (${s.
               )}
             </div>
 
-            <div className={`flex items-center gap-1 p-1 rounded-xl border shrink-0 overflow-x-auto ${SEGMENT_TRACK}`}>
+            <div className={`self-start max-w-full flex items-center gap-1 p-1 rounded-xl border overflow-x-auto ${SEGMENT_TRACK}`}>
               {(['All', 'Dhut', 'Kham', 'Kaike'] as const).map((d) => (
                 <button
                   key={d}
@@ -209,8 +209,8 @@ Sub-Clans (${clan.subClans.length}): ${clan.subClans.map((s) => `${s.name} (${s.
                     key={clan.id}
                     className={`rounded-xl border transition-all overflow-hidden ${
                       isExpanded
-                        ? 'bg-white border-stone-300 dark:bg-stone-900/60 dark:border-stone-700'
-                        : `${CARD} hover:border-stone-300 dark:hover:border-stone-700`
+                        ? 'bg-surface-1 border-line-strong'
+                        : `${CARD} hover:border-line-strong`
                     }`}
                   >
                     <button
@@ -226,11 +226,11 @@ Sub-Clans (${clan.subClans.length}): ${clan.subClans.map((s) => `${s.name} (${s.
                         <div>
                           <h3 className="text-base font-bold font-heading text-stone-900 dark:text-white">
                             {clan.name}{' '}
-                            <span className="font-devanagari font-normal text-sm text-stone-500 dark:text-stone-400">
+                            <span className="font-devanagari font-normal text-sm word-deva">
                               ({clan.nameNepali})
                             </span>
                           </h3>
-                          <div className="text-[11px] font-mono text-stone-500 dark:text-stone-400 mt-0.5">
+                          <div className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
                             {formatUnboxedMetadata([`${clan.subClans.length} sub-clans`, `${clan.primaryDialect} branch`, clan.primaryRegions.slice(0, 3).join(', ')])}
                           </div>
                         </div>
@@ -243,20 +243,20 @@ Sub-Clans (${clan.subClans.length}): ${clan.subClans.map((s) => `${s.name} (${s.
                     </button>
 
                     {isExpanded && (
-                      <div className="p-4 sm:p-6 border-t space-y-5 border-stone-200 dark:border-stone-800">
-                        <p className="text-xs sm:text-sm leading-relaxed text-stone-700 dark:text-stone-300">
+                      <div className="p-4 sm:p-6 border-t space-y-5 border-line">
+                        <p className="font-story text-sm leading-relaxed text-stone-700 dark:text-stone-300">
                           {clan.description}
                         </p>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 @lg:grid-cols-2 gap-3">
                           <div className={`p-3.5 rounded-xl border text-xs space-y-1 ${INSET}`}>
-                            <span className="font-mono text-[10px] uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
+                            <span className="text-xs text-stone-500 dark:text-stone-400 block">
                               Historical Role · Magarat Legacy
                             </span>
                             <p className="text-stone-700 dark:text-stone-300 leading-relaxed">{clan.historicalRole}</p>
                           </div>
                           <div className={`p-3.5 rounded-xl border text-xs space-y-1 ${INSET}`}>
-                            <span className="font-mono text-[10px] uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
+                            <span className="text-xs text-stone-500 dark:text-stone-400 block">
                               Sacred Deities · Kulpuja
                             </span>
                             <p className="text-stone-700 dark:text-stone-300 leading-relaxed">{clan.deityOrKulpuja}</p>
@@ -265,33 +265,33 @@ Sub-Clans (${clan.subClans.length}): ${clan.subClans.map((s) => `${s.name} (${s.
 
                         <div className="space-y-2.5">
                           <div className="flex items-center justify-between gap-2">
-                            <h4 className="text-xs font-bold text-stone-900 dark:text-white flex items-center gap-1.5">
+                            <h4 className="font-heading text-sm font-bold text-stone-900 dark:text-white flex items-center gap-1.5">
                               <Shield className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />
                               <span>
                                 Documented Sub-Clans{' '}
-                                <span className="font-devanagari font-normal text-stone-500 dark:text-stone-400">(उपथरहरू तथा पाचा)</span>
+                                <span className="font-devanagari font-normal word-deva">(उपथरहरू तथा पाचा)</span>
                               </span>
                             </h4>
-                            <span className="text-[10px] font-mono text-stone-500 dark:text-stone-400">
+                            <span className="text-xs text-stone-500 dark:text-stone-400">
                               {clan.subClans.length} lineages
                             </span>
                           </div>
 
-                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                          <div className="grid grid-cols-1 @md:grid-cols-2 gap-2">
                             {clan.subClans.map((sub, idx) => (
                               <div key={idx} className={`p-3 rounded-xl border text-xs ${INSET}`}>
                                 <div className="flex items-baseline justify-between gap-1">
                                   <span className="font-bold text-sm text-stone-900 dark:text-white">{sub.name}</span>
-                                  <span className="font-devanagari text-xs text-stone-500 dark:text-stone-400">{sub.nameNepali}</span>
+                                  <span className="font-devanagari text-xs word-deva">{sub.nameNepali}</span>
                                 </div>
                                 {sub.historicalRegion && (
-                                  <div className="text-[10px] font-mono flex items-center gap-1 mt-0.5 text-stone-500 dark:text-stone-400">
+                                  <div className="text-xs flex items-center gap-1 mt-0.5 text-stone-500 dark:text-stone-400">
                                     <MapPin className="w-2.5 h-2.5" />
                                     <span>{sub.historicalRegion}</span>
                                   </div>
                                 )}
                                 {sub.meaningOrNote && (
-                                  <div className="text-[11px] mt-1.5 pt-1.5 border-t border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-400">
+                                  <div className="text-xs mt-1.5 pt-1.5 border-t border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-400">
                                     {sub.meaningOrNote}
                                   </div>
                                 )}
@@ -301,7 +301,7 @@ Sub-Clans (${clan.subClans.length}): ${clan.subClans.map((s) => `${s.name} (${s.
                         </div>
 
                         <div className="pt-3 border-t border-stone-100 dark:border-stone-800/80 flex flex-wrap items-center justify-between gap-2">
-                          <div className="text-[11px] font-mono text-stone-500 dark:text-stone-400">
+                          <div className="text-xs text-stone-500 dark:text-stone-400">
                             <span className="uppercase tracking-wider">Key districts · </span>
                             <span className="text-stone-700 dark:text-stone-300">{formatUnboxedMetadata(clan.primaryRegions)}</span>
                           </div>
@@ -325,7 +325,7 @@ Sub-Clans (${clan.subClans.length}): ${clan.subClans.map((s) => `${s.name} (${s.
               })
             )}
           </div>
-          <p className="text-[11px] text-stone-500 dark:text-stone-400">
+          <p className="text-xs text-stone-500 dark:text-stone-400">
             Sub-clan names compiled from{' '}
             <a
               href={WIKIPEDIA_MAGAR_CLANS_SOURCE}
@@ -343,7 +343,7 @@ Sub-Clans (${clan.subClans.length}): ${clan.subClans.map((s) => `${s.name} (${s.
       {/* TAB 2: PROVINCE & DISTRICT DEMOGRAPHICS */}
       {activeTab === 'demographics' && (
         <div className="space-y-10 animate-fadeIn">
-          <section className="space-y-4">
+          <section className="reveal space-y-4">
             <div>
               <h2 className="text-base font-bold font-heading text-stone-900 dark:text-stone-100">
                 Province-Wise Population Distribution · प्रदेशगत वितरण
@@ -359,11 +359,11 @@ Sub-Clans (${clan.subClans.length}): ${clan.subClans.map((s) => `${s.name} (${s.
                   <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
                     <div className="text-sm font-bold text-stone-900 dark:text-white">
                       {prov.province}{' '}
-                      <span className="font-devanagari font-normal text-xs text-stone-500 dark:text-stone-400">
+                      <span className="font-devanagari font-normal text-xs word-deva">
                         ({prov.provinceNepali})
                       </span>
                     </div>
-                    <div className="text-sm font-bold font-mono tabular-nums text-stone-900 dark:text-white">
+                    <div className="text-sm font-bold tabular-nums text-stone-900 dark:text-white">
                       {prov.population.toLocaleString()}{' '}
                       <span className="font-normal text-stone-500 dark:text-stone-400">· {prov.percentage}%</span>
                     </div>
@@ -377,7 +377,7 @@ Sub-Clans (${clan.subClans.length}): ${clan.subClans.map((s) => `${s.name} (${s.
                   </div>
 
                   <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">{prov.notes}</p>
-                  <div className="text-[11px] font-mono text-stone-500 dark:text-stone-400">
+                  <div className="text-xs text-stone-500 dark:text-stone-400">
                     <span className="uppercase tracking-wider">High density · </span>
                     <span className="text-stone-700 dark:text-stone-300">{formatUnboxedMetadata(prov.keyDistricts)}</span>
                   </div>
@@ -386,7 +386,7 @@ Sub-Clans (${clan.subClans.length}): ${clan.subClans.map((s) => `${s.name} (${s.
             </div>
           </section>
 
-          <section className="space-y-4">
+          <section className="reveal space-y-4">
             <div>
               <h2 className="text-base font-bold font-heading text-stone-900 dark:text-stone-100">
                 Top Magar Concentration Districts · प्रमुख मगर बाहुल्य जिल्लाहरू
@@ -396,31 +396,31 @@ Sub-Clans (${clan.subClans.length}): ${clan.subClans.map((s) => `${s.name} (${s.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 @lg:grid-cols-2 gap-3">
               {DISTRICT_HIGHLIGHTS.map((dh, i) => (
                 <div key={i} className={`p-4 rounded-xl border space-y-3 ${CARD}`}>
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <h3 className="text-sm font-bold font-heading text-stone-900 dark:text-white">{dh.district}</h3>
-                      <span className="text-[11px] font-mono text-stone-500 dark:text-stone-400">
+                      <span className="text-xs text-stone-500 dark:text-stone-400">
                         {dh.province} Province
                       </span>
                     </div>
                     <div className="text-right">
-                      <span className="text-sm font-bold font-mono tabular-nums text-stone-900 dark:text-white block">
+                      <span className="text-sm font-bold tabular-nums text-stone-900 dark:text-white block">
                         {dh.magarPercentage}
                       </span>
-                      <span className="text-[10px] font-mono text-stone-500 dark:text-stone-400">District ratio</span>
+                      <span className="text-xs text-stone-500 dark:text-stone-400">District ratio</span>
                     </div>
                   </div>
 
                   <div className="pt-2.5 border-t border-stone-100 dark:border-stone-800/80 space-y-1.5 text-xs">
                     <div className="flex items-baseline justify-between gap-2">
-                      <span className="text-[10px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400">Magar population</span>
-                      <span className="font-bold font-mono tabular-nums text-stone-900 dark:text-white">{dh.magarPopulation}</span>
+                      <span className="text-xs text-stone-500 dark:text-stone-400">Magar population</span>
+                      <span className="font-bold tabular-nums text-stone-900 dark:text-white">{dh.magarPopulation}</span>
                     </div>
-                    <div className="text-[11px] text-stone-600 dark:text-stone-400">
-                      <span className="text-[10px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400">Prominent clans · </span>
+                    <div className="text-xs text-stone-600 dark:text-stone-400">
+                      <span className="text-xs text-stone-500 dark:text-stone-400">Prominent clans · </span>
                       {formatUnboxedMetadata(dh.prominentClans)}
                     </div>
                   </div>
@@ -434,31 +434,31 @@ Sub-Clans (${clan.subClans.length}): ${clan.subClans.map((s) => `${s.name} (${s.
       {/* TAB 3: KINSHIP, MARRIAGE & KULPUJA CUSTOMS */}
       {activeTab === 'customs' && (
         <div className="space-y-4 animate-fadeIn">
-          <section className="p-6 rounded-2xl border space-y-3 bg-amber-950/[0.02] border-amber-900/15 dark:bg-amber-500/[0.03] dark:border-amber-500/20">
+          <section className="reveal p-6 rounded-2xl border space-y-3 bg-amber-950/[0.02] border-amber-900/15 dark:bg-amber-500/[0.03] dark:border-amber-500/20">
             <div className="flex items-start gap-2">
               <HeartHandshake className="w-4 h-4 mt-1 shrink-0 text-amber-700 dark:text-amber-400" />
               <h2 className="text-base font-bold font-heading text-stone-900 dark:text-stone-100">
                 Magar Kinship &amp; Matrilateral Cross-Cousin Marriage{' '}
-                <span className="font-devanagari font-normal text-sm text-stone-500 dark:text-stone-400">
+                <span className="font-devanagari font-normal text-sm word-deva">
                   (मामा-चेली फुपु-चेली विवाह परम्परा)
                 </span>
               </h2>
             </div>
-            <p className="text-xs sm:text-sm leading-relaxed text-stone-700 dark:text-stone-300">
+            <p className="font-story text-base leading-relaxed text-stone-700 dark:text-stone-300">
               In traditional Magar society, marriage is rooted in strong exogamous clan systems (सगोत्रीय विवाह निषेध) paired with preferred <strong className="font-semibold text-stone-900 dark:text-white">matrilateral cross-cousin marriage</strong> (मामाको छोरीसँग विवाह गर्ने प्राचीन प्रथा). This customary practice preserves inter-clan kinship alliances (*Solti-Soltina* relationships), maintains land rights, and fosters lifelong bonds between allied Magar lineages.
             </p>
           </section>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="reveal space-y-3">
             <div className={`p-5 rounded-xl border space-y-3 ${CARD}`}>
               <div className="flex items-start gap-2">
                 <Flame className="w-4 h-4 mt-0.5 shrink-0 text-amber-700 dark:text-amber-400" />
                 <h3 className="text-sm font-bold font-heading text-stone-900 dark:text-white">
                   Kulpuja &amp; Pitri Puja{' '}
-                  <span className="font-devanagari font-normal text-stone-500 dark:text-stone-400">(कुलपूजा तथा कुल देवता)</span>
+                  <span className="font-devanagari font-normal word-deva">(कुलपूजा तथा कुल देवता)</span>
                 </h3>
               </div>
-              <p className="text-xs leading-relaxed text-stone-600 dark:text-stone-400">
+              <p className="font-story text-sm leading-relaxed text-stone-600 dark:text-stone-400">
                 Every Magar clan observes periodic <em>Kulpuja</em> (ancestral rites) every 3, 5, or 12 years. Rituals honor the <em>Baraha</em> (mountain boar spirit), <em>Sime-Bhume</em> (earth and spring deities), and ancient ancestors (*Pitri*). Scribes and elders gather to chant oral genealogies (*Pacha*) and cleanse household shrines.
               </p>
               <ul className="text-xs space-y-1.5 text-stone-700 dark:text-stone-300 pt-1">
@@ -482,10 +482,10 @@ Sub-Clans (${clan.subClans.length}): ${clan.subClans.map((s) => `${s.name} (${s.
                 <Crown className="w-4 h-4 mt-0.5 shrink-0 text-amber-700 dark:text-amber-400" />
                 <h3 className="text-sm font-bold font-heading text-stone-900 dark:text-white">
                   Clan Specialization in 12 &amp; 18 Magarat{' '}
-                  <span className="font-devanagari font-normal text-stone-500 dark:text-stone-400">(राज्य सञ्चालनमा भूमिका)</span>
+                  <span className="font-devanagari font-normal word-deva">(राज्य सञ्चालनमा भूमिका)</span>
                 </h3>
               </div>
-              <p className="text-xs leading-relaxed text-stone-600 dark:text-stone-400">
+              <p className="font-story text-sm leading-relaxed text-stone-600 dark:text-stone-400">
                 In the medieval confederacies of <em>Barha Magarat</em> (Gandaki) and <em>Athara Magarat</em> (Karnali/Rapti), governance was distributed harmoniously among clans:
               </p>
               <ul className="text-xs space-y-1.5 text-stone-700 dark:text-stone-300 pt-1">

@@ -25,14 +25,13 @@ import { ALL_AKKHA_GLYPHS, AKKHA_MATRAS } from '../data/scriptData';
 import { AVATAR_ITEMS } from '../data/avatarData';
 import { REFERENCES_DATA } from '../data/referencesData';
 
-describe('UI Makeover Architecture (3 Workspaces & Hero Word Dossier)', () => {
-  it('defines exactly 3 consolidated workspaces according to Hick and Miller laws', () => {
-    expect(WORKSPACES).toHaveLength(3);
-    const workspaceIds = WORKSPACES.map((w) => w.id);
-    expect(workspaceIds).toEqual(['heritage', 'language-lab', 'scribe-studio']);
+describe('UI Makeover Architecture (4 Destinations & Hero Word Dossier)', () => {
+  it('defines exactly 4 mobile destinations (Hick and Miller laws)', () => {
+    expect(WORKSPACES).toHaveLength(4);
+    expect(WORKSPACES.map((w) => w.id)).toEqual(['home', 'learn', 'script', 'heritage']);
   });
 
-  it('maps every legacy NavTabId to exactly one parent workspace', () => {
+  it('maps every NavTabId to exactly one parent destination', () => {
     const allTabs: NavTabId[] = [
       'home',
       'dialects',
@@ -44,19 +43,37 @@ describe('UI Makeover Architecture (3 Workspaces & Hero Word Dossier)', () => {
       'sand',
       'keyboard',
       'references',
+      'conversations',
+      'scenes',
+      'path',
     ];
 
     allTabs.forEach((tab) => {
-      const workspace = getWorkspaceForTab(tab);
-      expect(['heritage', 'language-lab', 'scribe-studio']).toContain(workspace);
+      const owners = WORKSPACES.filter((w) => w.tabs.includes(tab));
+      expect(owners, tab).toHaveLength(1);
+      expect(getWorkspaceForTab(tab)).toBe(owners[0].id);
     });
 
-    expect(getWorkspaceForTab('dialects')).toBe('heritage');
+    expect(getWorkspaceForTab('home')).toBe('home');
+    expect(getWorkspaceForTab('scenes')).toBe('learn');
+    expect(getWorkspaceForTab('words')).toBe('learn');
+    expect(getWorkspaceForTab('conversations')).toBe('learn');
+    expect(getWorkspaceForTab('lab')).toBe('learn');
+    expect(getWorkspaceForTab('dialects')).toBe('learn');
+    expect(getWorkspaceForTab('sand')).toBe('script');
+    expect(getWorkspaceForTab('keyboard')).toBe('script');
+    expect(getWorkspaceForTab('path')).toBe('heritage');
+    expect(getWorkspaceForTab('library')).toBe('heritage');
     expect(getWorkspaceForTab('clans')).toBe('heritage');
-    expect(getWorkspaceForTab('words')).toBe('language-lab');
-    expect(getWorkspaceForTab('lab')).toBe('language-lab');
-    expect(getWorkspaceForTab('sand')).toBe('scribe-studio');
-    expect(getWorkspaceForTab('keyboard')).toBe('scribe-studio');
+    expect(getWorkspaceForTab('wardrobe')).toBe('heritage');
+    expect(getWorkspaceForTab('references')).toBe('heritage');
+  });
+
+  it('each destination opens on its first sub-section', () => {
+    for (const w of WORKSPACES) {
+      expect(w.defaultTab).toBe(w.subTabs[0].id);
+      expect(w.subTabs.map((t) => t.id)).toEqual([...w.tabs]);
+    }
   });
 
   it('formats vocabulary metadata as clean unboxed text with typographic separators (Zero-Pill Rule)', () => {

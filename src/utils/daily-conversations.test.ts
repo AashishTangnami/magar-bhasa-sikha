@@ -8,9 +8,8 @@ import {
 import { CONVERSATION_SCENARIOS } from '../data/conversationsData';
 
 describe('Daily Situational Conversations Engine (TDD)', () => {
-  it('starts with empty progress (no completions, streak or accuracy)', () => {
+  it('starts with empty progress (no completions or accuracy)', () => {
     expect(INITIAL_CONVERSATION_PROGRESS.completionMask).toBe(0);
-    expect(INITIAL_CONVERSATION_PROGRESS.streak).toBe(0);
     expect(INITIAL_CONVERSATION_PROGRESS.accuracy).toBe(0);
     expect(Object.isFrozen(INITIAL_CONVERSATION_PROGRESS)).toBe(true);
   });
@@ -45,7 +44,6 @@ describe('Daily Situational Conversations Engine (TDD)', () => {
 
     const { progress, result } = evaluateDialogueResponse(INITIAL_CONVERSATION_PROGRESS, turn, correctOption.id);
     expect(result.isCorrect).toBe(true);
-    expect(result.scoreBonus).toBeGreaterThan(0);
     expect(result.explanation).toBeTruthy();
     expect(progress.accuracy).toBe(50);
   });

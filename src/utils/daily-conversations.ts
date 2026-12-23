@@ -6,13 +6,11 @@ import { DialogueTurn, ConversationEvaluationResult } from '../types/conversatio
  */
 export interface ConversationProgress {
   completionMask: number;
-  streak: number;
   accuracy: number;
 }
 
 export const INITIAL_CONVERSATION_PROGRESS: ConversationProgress = Object.freeze({
   completionMask: 0,
-  streak: 0,
   accuracy: 0,
 });
 
@@ -21,16 +19,15 @@ export function isScenarioCompleted(completionMask: number, scenarioIndex: numbe
   return (completionMask & (1 << scenarioIndex)) !== 0;
 }
 
-/** Sets the scenario's completion bit and counts the completion toward the streak. */
+/** Sets the scenario's completion bit. */
 export function markScenarioCompleted(progress: ConversationProgress, scenarioIndex: number): ConversationProgress {
   return {
     ...progress,
     completionMask: (progress.completionMask | (1 << scenarioIndex)) >>> 0,
-    streak: progress.streak + 1,
   };
 }
 
-/** Clears per-attempt accuracy when a scenario is replayed; completion and streak are kept. */
+/** Clears per-attempt accuracy when a scenario is replayed; completion is kept. */
 export function resetScenarioProgress(progress: ConversationProgress): ConversationProgress {
   return { ...progress, accuracy: 0 };
 }
@@ -54,7 +51,6 @@ export function evaluateDialogueResponse(
       isCorrect,
       selectedOption,
       explanation: selectedOption.culturalNuance,
-      scoreBonus: isCorrect ? 50 : 10,
     },
   };
 }

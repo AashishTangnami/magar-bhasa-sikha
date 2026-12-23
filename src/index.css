@@ -3,14 +3,145 @@
 /* Bind `dark:` utilities to ThemeContext's `.dark` root class instead of the OS media query */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* =========================================================
+   DESIGN TOKENS
+   One source of truth for both themes. Semantic colours resolve to CSS variables that
+   flip under `.dark`, so components can use `bg-surface-1 text-ink` with no theme branching.
+   ========================================================= */
+
+@theme {
+  --font-sans: 'Lexend', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  /* Mobile-first reading scale: small text is 13px / 15px instead of 12px / 14px */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.25rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.45rem;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-enter: enter 0.22s var(--ease-out-soft) backwards;
+  --animate-fade: fade 0.16s ease-out backwards;
+  --animate-sheet: sheet 0.26s var(--ease-out-soft) backwards;
+  --animate-pop: pop 0.18s var(--ease-out-soft) backwards;
+}
+
+@theme inline {
+  --color-surface-0: var(--surface-0);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-subtle: var(--ink-subtle);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-line: var(--accent-line);
+  --color-on-accent: var(--on-accent);
+  --color-parchment: var(--parchment);
+  --color-indigo-band: var(--indigo);
+  --color-on-indigo: var(--on-indigo);
+  --color-jade: var(--jade);
+  --color-ochre: var(--ochre);
+}
+
+:root {
+  color-scheme: light;
+  /* "Handmade paper": design-system/akkha-magar/MASTER.md. Small text sits on surface-0/1/2 only (≥4.5:1). */
+  --surface-0: #FDFAF3;
+  --surface-1: #FFFDF8;
+  --surface-2: #FFFEFB;
+  --parchment: #F1E6D2;
+  --line: #E8DCC8;
+  --line-strong: #D6C4A8;
+  --ink: #1F1A15;
+  --ink-muted: #5C5045;
+  --ink-subtle: #7A6B5C;
+  --accent: #A0442A;
+  --accent-strong: #7C2D12;
+  --accent-soft: #F6E6DC;
+  --accent-line: #E2B8A3;
+  --on-accent: #FFFDF8;
+  /* Earth accents: backgrounds, ornaments and icons only, never vocabulary text (AGENTS.md §5) */
+  --indigo: #2E3A5C;
+  --on-indigo: #FDFAF3;
+  --jade: #3F6B5A;
+  --ochre: #CA8A04;
+  --grain-opacity: 0.045;
+  --shadow-card: 0 1px 2px rgb(124 45 18 / 0.05), 0 2px 8px -2px rgb(124 45 18 / 0.06);
+  --shadow-float: 0 14px 36px -10px rgb(60 30 10 / 0.22), 0 2px 6px rgb(60 30 10 / 0.06);
+}
+
+.dark {
+  color-scheme: dark;
+  /* "Lamplight": warm smoked clay, never neutral black */
+  --surface-0: #1C1612;
+  --surface-1: #26201A;
+  --surface-2: #2F2820;
+  --parchment: #2A221B;
+  --line: #3A3128;
+  --line-strong: #4E4236;
+  --ink: #F3EBDD;
+  --ink-muted: #B8A994;
+  --ink-subtle: #A8998A;
+  --accent: #E07A5A;
+  --accent-strong: #F0A080;
+  --accent-soft: rgb(224 122 90 / 0.12);
+  --accent-line: rgb(224 122 90 / 0.4);
+  --on-accent: #1C1612;
+  --indigo: #232B45;
+  --on-indigo: #F3EBDD;
+  --jade: #7FB59E;
+  --ochre: #E9C46A;
+  --grain-opacity: 0.035;
+  --shadow-card: 0 1px 0 rgb(255 240 220 / 0.03) inset;
+  --shadow-float: 0 16px 40px -12px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 240 220 / 0.05);
+}
+
 @layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    scroll-padding-top: 4.5rem;
+  }
+
   body {
-    font-family: 'Lexend', 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    transition: background-color 0.25s ease, color 0.25s ease;
+    font-family: var(--font-sans);
+    background-color: var(--surface-0);
+    color: var(--ink);
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
   }
 
   h1, h2, h3, .font-heading {
-    font-family: 'Lexend', 'Mukta', sans-serif;
+    font-family: 'Newsreader', 'Noto Serif Devanagari', Georgia, serif;
+    font-optical-sizing: auto;
+    letter-spacing: -0.01em;
+  }
+
+  /* Long-form story text: serif, generous leading, manuscript measure */
+  .font-story {
+    font-family: 'Newsreader', 'Noto Serif Devanagari', Georgia, serif;
+    font-optical-sizing: auto;
+    line-height: 1.65;
+  }
+
+  /* Paper grain: decorative, fixed, never intercepts input */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: var(--grain-opacity);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.22 0 0 0 0 0.12 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  #root {
+    position: relative;
+    z-index: 1;
   }
 
   .font-devanagari {
@@ -24,126 +155,260 @@
   .font-reading {
     font-family: 'Lexend', -apple-system, BlinkMacSystemFont, sans-serif;
   }
+
+  button,
+  [role='button'],
+  a {
+    touch-action: manipulation;
+  }
+
+  button:not(:disabled),
+  [role='button'] {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background-color: var(--accent-soft);
+    color: var(--ink);
+  }
+
+  /* One visible, consistent keyboard focus ring for every control */
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--ink-subtle);
+    opacity: 1;
+  }
+
+  /* Thin, theme-aware scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
 }
 
 /* =========================================================
-   LIGHT THEME COMPATIBILITY LAYER
-   Only rules whose selectors still match classes used in src/ are kept.
-   Components written with `dark:` variants do not need these; they exist for
-   remaining views that still use dark-first classes unconditionally.
+   UTILITIES
    ========================================================= */
 
-.theme-bright,
-.light {
-  color-scheme: light;
+/* AGENTS.md §5 three-role word hierarchy */
+@utility word-primary {
+  color: var(--ink);
+}
+@utility word-deva {
+  font-family: 'Mukta', sans-serif;
+  color: var(--color-slate-500);
+  .dark & {
+    color: var(--color-slate-400);
+  }
+}
+@utility word-akkha {
+  font-family: 'Noto Sans Brahmi', sans-serif;
+  color: var(--color-amber-700);
+  .dark & {
+    color: var(--color-amber-400);
+  }
 }
 
-.theme-bright header {
-  background-color: #ffffff !important;
-  border-color: #e7e5e4 !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
-.theme-bright footer {
-  background-color: #ffffff !important;
-  border-color: #e7e5e4 !important;
-  color: #78716c !important;
+@utility shadow-card {
+  box-shadow: var(--shadow-card);
+}
+@utility shadow-float {
+  box-shadow: var(--shadow-float);
 }
 
-.theme-bright .bg-slate-800 {
-  background-color: #ffffff !important;
-  border-color: #e2e8f0 !important;
-  color: #0f172a;
+/* Horizontal scrollers fade at the edges instead of cutting content off */
+@utility fade-x {
+  mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 24px), transparent 100%);
 }
 
-.theme-bright .bg-white\/5,
-.theme-bright .bg-white\/10 {
-  background-color: #f1f5f9 !important;
-  border-color: #e2e8f0 !important;
-  color: #334155 !important;
+/* Bright-theme cards get a whisper of depth; dark cards stay flat */
+.light :where(.rounded-xl, .rounded-2xl, .rounded-3xl).border:not(button) {
+  box-shadow: var(--shadow-card);
 }
 
-.theme-bright .bg-amber-950\/40 {
-  background-color: #fef3c7 !important;
-  border-color: #fde68a !important;
-  color: #92400e !important;
+/* Hand-drawn deckle rule between story sections */
+@utility deckle {
+  height: 6px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='6' viewBox='0 0 120 6'%3E%3Cpath d='M0 3 Q 10 1 20 3 T 40 3 T 60 3 T 80 3 T 100 3 T 120 3' fill='none' stroke='%23D6C4A8' stroke-width='1.2'/%3E%3C/svg%3E") repeat-x center;
 }
 
-.theme-bright .bg-emerald-950\/40 {
-  background-color: #d1fae5 !important;
-  border-color: #a7f3d0 !important;
-  color: #065f46 !important;
+/* Dhaka textile band: the geometric weave of the Ghalek border, as a decorative divider */
+@utility dhaka {
+  height: 14px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14' viewBox='0 0 28 14'%3E%3Crect width='28' height='14' fill='%23F4ECDF'/%3E%3Cpath d='M0 14 L7 3 L14 14 Z' fill='%23A0442A'/%3E%3Cpath d='M14 14 L21 3 L28 14 Z' fill='%232E3A5C'/%3E%3Cpath d='M7 3 L14 10 L21 3 Z' fill='%23CA8A04'/%3E%3Crect width='28' height='1.6' fill='%237C2D12'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-size: 28px 14px;
 }
 
-.theme-bright .border-white\/10,
-.theme-bright .border-white\/5,
-.theme-bright .border-white\/15 {
-  border-color: #e2e8f0 !important;
+/* Reveal: content unfolds as it scrolls into view. Pure CSS (no scroll listeners); browsers
+   without scroll-driven animations, and people who prefer reduced motion, see it immediately. */
+@utility reveal {
+  --reveal-y: 10px;
 }
 
-.theme-bright .text-white {
-  color: #0f172a !important;
+/* =========================================================
+   MOTION (only for people who have not asked for reduced motion)
+   ========================================================= */
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes sheet {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes unfold {
+  from {
+    opacity: 0;
+    transform: translateY(var(--reveal-y, 10px));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes flicker {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(1.12) skewX(-3deg);
+  }
+}
+@keyframes drift {
+  from {
+    transform: translateX(0);
+    opacity: 0.8;
+  }
+  to {
+    transform: translateX(-6px);
+    opacity: 0.45;
+  }
+}
+@keyframes beckon {
+  from {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+  60%,
+  to {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
-.theme-bright .text-gray-300,
-.theme-bright .text-slate-300 {
-  color: #334155 !important;
+/* iOS Safari zooms into any field under 16px; keep phone inputs at 16px.
+   Unlayered rules outrank Tailwind's layered utilities, so no override flag is needed. */
+@media (max-width: 767px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
 }
 
-.theme-bright .text-gray-400,
-.theme-bright .text-slate-400,
-.theme-bright .text-slate-500 {
-  color: #64748b !important;
+/* Legacy `animate-in` hooks used by modules now get a real, subtle fade */
+.animate-in {
+  animation: var(--animate-fade);
 }
 
-.theme-bright .text-amber-300,
-.theme-bright .text-amber-400 {
-  color: #b45309 !important;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+    scroll-behavior: auto;
+  }
 }
 
-.theme-bright .hover\:bg-white\/\[0\.06\]:hover,
-.theme-bright .hover\:bg-white\/\[0\.04\]:hover,
-.theme-bright .hover\:bg-white\/5:hover,
-.theme-bright .hover\:bg-white\/10:hover {
-  background-color: #f1f5f9 !important;
-  color: #0f172a !important;
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
-/* Inputs, Textareas, and Dropdowns in Bright Mode */
-.theme-bright input,
-.theme-bright textarea,
-.theme-bright select {
-  background-color: #ffffff !important;
-  color: #1c1917 !important;
-  border-color: #d6d3d1 !important;
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: unfold linear both;
+      animation-timeline: view();
+      /* Fixed distance, so tall sections already on screen at load are fully visible */
+      animation-range: entry 0px entry 160px;
+    }
+  }
 }
 
-.theme-bright input::placeholder,
-.theme-bright textarea::placeholder {
-  color: #a8a29e !important;
-}
-
-.theme-bright input:focus,
-.theme-bright textarea:focus,
-.theme-bright select:focus {
-  border-color: #d97706 !important;
-  box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.15) !important;
-}
-
-/* Card Shadow Polish */
-.theme-bright .rounded-2xl.border,
-.theme-bright .rounded-3xl.border,
-.theme-bright .rounded-xl.border {
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.03);
-}
-
-/* Scrollbars in Bright Mode */
-.theme-bright ::-webkit-scrollbar-track {
-  background: #f5f5f4;
-}
-.theme-bright ::-webkit-scrollbar-thumb {
-  background: #d6d3d1;
-}
-.theme-bright ::-webkit-scrollbar-thumb:hover {
-  background: #d97706;
+/* Living scene: the hearth flickers, smoke drifts, undiscovered things beckon */
+@media (prefers-reduced-motion: no-preference) {
+  .scene-flame {
+    transform-origin: 196px 249px;
+    animation: flicker 1.4s ease-in-out infinite alternate;
+  }
+  .scene-smoke {
+    animation: drift 5s ease-in-out infinite alternate;
+  }
+  .scene-bonfire {
+    transform-origin: 290px 250px;
+    animation: flicker 1.3s ease-in-out infinite alternate;
+  }
+  .scene-lamp {
+    transform-origin: 242px 247px;
+    animation: flicker 1.1s ease-in-out infinite alternate;
+  }
+  /* A ring that only scales and fades: the compositor moves it without repainting the page */
+  .scene-beckon::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border: 3px solid rgb(253 250 243);
+    border-radius: 9999px;
+    animation: beckon 2.2s ease-out infinite;
+  }
 }

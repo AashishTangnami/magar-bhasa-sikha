@@ -91,8 +91,6 @@ export interface Lesson {
   subtitle: string;
   category: 'alphabet' | 'basics' | 'culture' | 'kinship' | 'folklore';
   level: number;
-  xpReward: number;
-  mundriReward: number;
   steps: LessonStep[];
 }
 
@@ -123,20 +121,20 @@ export interface AvatarItem {
   name: string;
   nepaliName: string;
   category: 'earring' | 'nose' | 'head' | 'wrap' | 'cholo' | 'vest' | 'beads';
-  costMundri: number;
   description: string;
   svgElement: string;
   isEquipped?: boolean;
-  isUnlocked?: boolean;
 }
 
 export interface UserStats {
-  streakDays: number;
-  xpPoints: number;
-  score: number;
-  mundriCount: number;
   completedLessonIds: string[];
   tracedGlyphIds: string[];
+  /** Roots Path chapters whose story the learner has opened */
+  openedChapterIds: string[];
+  /** Learning scenes finished end to end */
+  completedSceneIds: string[];
   activeDialect: DialectId;
+  /** The learner has said which language their family speaks */
+  dialectChosen: boolean;
   soundEnabled: boolean;
 }

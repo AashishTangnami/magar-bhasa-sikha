@@ -5,9 +5,9 @@ export const LEARNING_MODULES: readonly LearningModule[] = [
     id: 'words',
     title: 'Vocabulary & Phrases',
     nepali: 'शब्दकोश तथा शब्दावली',
-    tag: '500+ Words',
+    tag: 'Words & phrases',
     iconName: 'Languages',
-    summary: '3-dialect lexicon with flashcards, matching games & daily dialogues.',
+    summary: 'Dhut word library with flashcards and matching games.',
   },
   {
     id: 'sand',

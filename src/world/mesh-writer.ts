@@ -1,0 +1,365 @@
+import { toLinear } from './daylight';
+
+/**
+ * Writes low-poly geometry straight into flat buffers (SoA): positions, normals, colours. Every static
+ * prop of a set goes into one writer, so a whole village is a single draw call. Build-time only.
+ */
+export interface MeshWriter {
+  positions: Float32Array;
+  normals: Float32Array;
+  colors: Float32Array;
+  count: number;
+  /** Current 3×4 transform, row major */
+  m: Float64Array;
+  /** Uniform scale carried by `m`, used to keep normals unit length */
+  readonly stack: Float64Array[];
+  /** Random state for hand-made colour variation */
+  seed: number;
+  /** ± brightness variation applied per face */
+  grain: number;
+}
+
+export interface MeshData {
+  readonly positions: Float32Array;
+  readonly normals: Float32Array;
+  readonly colors: Float32Array;
+  readonly count: number;
+}
+
+/** Colour of a face given its angle around a round body (0–1, 0 = front) and height (0–1) */
+export type Paint = number | ((turn: number, up: number) => number);
+
+const IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0];
+
+export function createWriter(capacity = 4096, seed = 7): MeshWriter {
+  return {
+    positions: new Float32Array(capacity * 3),
+    normals: new Float32Array(capacity * 3),
+    colors: new Float32Array(capacity * 3),
+    count: 0,
+    m: Float64Array.from(IDENTITY),
+    stack: [],
+    seed,
+    grain: 0.05,
+  };
+}
+
+export function finishWriter(w: MeshWriter): MeshData {
+  const n = w.count * 3;
+  return {
+    positions: w.positions.slice(0, n),
+    normals: w.normals.slice(0, n),
+    colors: w.colors.slice(0, n),
+    count: w.count,
+  };
+}
+
+/** Deterministic 0–1 random (mulberry32), so a village looks the same on every visit. */
+export function rand(w: { seed: number }): number {
+  w.seed = (w.seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(w.seed ^ (w.seed >>> 15), 1 | w.seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+function grow(w: MeshWriter, extra: number): void {
+  const need = (w.count + extra) * 3;
+  if (need <= w.positions.length) return;
+  let size = w.positions.length;
+  while (size < need) size *= 2;
+  for (const key of ['positions', 'normals', 'colors'] as const) {
+    const next = new Float32Array(size);
+    next.set(w[key]);
+    w[key] = next;
+  }
+}
+
+export interface Pose {
+  readonly ry?: number;
+  readonly rx?: number;
+  readonly rz?: number;
+  readonly s?: number;
+}
+
+/** Draws `fn` moved to (x, y, z), turned and uniformly scaled relative to the current transform. */
+export function place(w: MeshWriter, x: number, y: number, z: number, pose: Pose, fn: () => void): void {
+  const { ry = 0, rx = 0, rz = 0, s = 1 } = pose;
+  const cy = Math.cos(ry), sy = Math.sin(ry);
+  const cx = Math.cos(rx), sx = Math.sin(rx);
+  const cz = Math.cos(rz), sz = Math.sin(rz);
+  // Ry · Rx · Rz
+  const r = [
+    (cy * cz + sy * sx * sz) * s, (-cy * sz + sy * sx * cz) * s, sy * cx * s,
+    cx * sz * s, cx * cz * s, -sx * s,
+    (-sy * cz + cy * sx * sz) * s, (sy * sz + cy * sx * cz) * s, cy * cx * s,
+  ];
+  const a = w.m;
+  const next = new Float64Array(12);
+  for (let row = 0; row < 3; row++) {
+    const o = row * 4;
+    for (let col = 0; col < 3; col++) {
+      next[o + col] = a[o] * r[col] + a[o + 1] * r[col + 3] + a[o + 2] * r[col + 6];
+    }
+    next[o + 3] = a[o] * x + a[o + 1] * y + a[o + 2] * z + a[o + 3];
+  }
+  w.stack.push(a);
+  w.m = next;
+  fn();
+  w.m = w.stack.pop()!;
+}
+
+/** Where a local point ends up in the set, for anchors attached to placed props. */
+export function worldPoint(w: MeshWriter, x: number, y: number, z: number): [number, number, number] {
+  const m = w.m;
+  return [
+    m[0] * x + m[1] * y + m[2] * z + m[3],
+    m[4] * x + m[5] * y + m[6] * z + m[7],
+    m[8] * x + m[9] * y + m[10] * z + m[11],
+  ];
+}
+
+const shade = new Float64Array(3);
+function setShade(w: MeshWriter, hex: number): void {
+  const k = 1 + (rand(w) - 0.5) * 2 * w.grain;
+  shade[0] = toLinear((hex >> 16) & 255) * k;
+  shade[1] = toLinear((hex >> 8) & 255) * k;
+  shade[2] = toLinear(hex & 255) * k;
+}
+
+function vertex(w: MeshWriter, x: number, y: number, z: number, nx: number, ny: number, nz: number): void {
+  const m = w.m;
+  const i = w.count * 3;
+  w.positions[i] = m[0] * x + m[1] * y + m[2] * z + m[3];
+  w.positions[i + 1] = m[4] * x + m[5] * y + m[6] * z + m[7];
+  w.positions[i + 2] = m[8] * x + m[9] * y + m[10] * z + m[11];
+  const a = m[0] * nx + m[1] * ny + m[2] * nz;
+  const b = m[4] * nx + m[5] * ny + m[6] * nz;
+  const c = m[8] * nx + m[9] * ny + m[10] * nz;
+  const len = Math.hypot(a, b, c) || 1;
+  w.normals[i] = a / len;
+  w.normals[i + 1] = b / len;
+  w.normals[i + 2] = c / len;
+  w.colors[i] = shade[0];
+  w.colors[i + 1] = shade[1];
+  w.colors[i + 2] = shade[2];
+  w.count++;
+}
+
+type P3 = readonly [number, number, number];
+
+/** One flat triangle, counter-clockwise seen from outside. */
+export function tri(w: MeshWriter, a: P3, b: P3, c: P3, color: number): void {
+  const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+  const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+  const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+  if (nx === 0 && ny === 0 && nz === 0) return;
+  grow(w, 3);
+  setShade(w, color);
+  vertex(w, a[0], a[1], a[2], nx, ny, nz);
+  vertex(w, b[0], b[1], b[2], nx, ny, nz);
+  vertex(w, c[0], c[1], c[2], nx, ny, nz);
+}
+
+export function quad(w: MeshWriter, a: P3, b: P3, c: P3, d: P3, color: number): void {
+  const keep = w.seed;
+  tri(w, a, b, c, color);
+  w.seed = keep; // both halves of a face share one shade
+  tri(w, a, c, d, color);
+}
+
+/** Box standing on y, centred on x and z; optionally tapered towards the top. */
+export function box(
+  w: MeshWriter,
+  x: number, y: number, z: number,
+  sx: number, sy: number, sz: number,
+  color: number,
+  top = 1,
+  topColor = color
+): void {
+  const a = sx / 2, b = sz / 2, c = a * top, d = b * top, h = y + sy;
+  const p0: P3 = [x - a, y, z + b], p1: P3 = [x + a, y, z + b], p2: P3 = [x + a, y, z - b], p3: P3 = [x - a, y, z - b];
+  const q0: P3 = [x - c, h, z + d], q1: P3 = [x + c, h, z + d], q2: P3 = [x + c, h, z - d], q3: P3 = [x - c, h, z - d];
+  quad(w, p0, p1, q1, q0, color);
+  quad(w, p1, p2, q2, q1, color);
+  quad(w, p2, p3, q3, q2, color);
+  quad(w, p3, p0, q0, q3, color);
+  quad(w, q0, q1, q2, q3, topColor);
+  quad(w, p3, p2, p1, p0, color);
+}
+
+/** Rectangular frustum: thatch layers, plinths, hipped roofs. */
+export function hip(
+  w: MeshWriter,
+  x: number, y: number, z: number,
+  sx0: number, sz0: number, sx1: number, sz1: number, h: number,
+  color: number
+): void {
+  const a = sx0 / 2, b = sz0 / 2, c = sx1 / 2, d = sz1 / 2, t = y + h;
+  const p0: P3 = [x - a, y, z + b], p1: P3 = [x + a, y, z + b], p2: P3 = [x + a, y, z - b], p3: P3 = [x - a, y, z - b];
+  const q0: P3 = [x - c, t, z + d], q1: P3 = [x + c, t, z + d], q2: P3 = [x + c, t, z - d], q3: P3 = [x - c, t, z - d];
+  quad(w, p0, p1, q1, q0, color);
+  quad(w, p1, p2, q2, q1, color);
+  quad(w, p2, p3, q3, q2, color);
+  quad(w, p3, p0, q0, q3, color);
+  quad(w, q0, q1, q2, q3, color);
+  quad(w, p3, p2, p1, p0, color);
+}
+
+const pick = (paint: Paint, turn: number, up: number): number => (typeof paint === 'number' ? paint : paint(turn, up));
+
+/**
+ * Round body turned on a profile of [radius, height] pairs, smooth shaded. `depth` squashes it front to
+ * back. `paint` can colour by angle and height, which is how cloth borders and sashes are drawn.
+ */
+export function lathe(
+  w: MeshWriter,
+  x: number, y: number, z: number,
+  profile: readonly (readonly [number, number])[],
+  paint: Paint,
+  segments = 14,
+  depth = 1
+): void {
+  const n = profile.length;
+  const height = profile[n - 1][1] - profile[0][1] || 1;
+  // Slope of the outline at each profile point gives the smooth normal
+  const nr: number[] = [];
+  const ny: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = profile[Math.max(0, i - 1)], b = profile[Math.min(n - 1, i + 1)];
+    nr.push(b[1] - a[1]);
+    ny.push(a[0] - b[0]);
+  }
+  grow(w, (n - 1) * segments * 6);
+  for (let i = 0; i < n - 1; i++) {
+    const [r0, y0] = profile[i], [r1, y1] = profile[i + 1];
+    const up = ((y0 + y1) / 2 - profile[0][1]) / height;
+    for (let s = 0; s < segments; s++) {
+      const t0 = (s / segments) * Math.PI * 2, t1 = ((s + 1) / segments) * Math.PI * 2;
+      const s0 = Math.sin(t0), c0 = Math.cos(t0), s1 = Math.sin(t1), c1 = Math.cos(t1);
+      setShade(w, pick(paint, (s + 0.5) / segments, up));
+      const put = (sn: number, cs: number, r: number, yy: number, k: number) =>
+        vertex(w, x + sn * r, y + yy, z + cs * r * depth, sn * nr[k], ny[k], (cs * nr[k]) / depth);
+      if (r0 > 0) {
+        put(s0, c0, r0, y0, i);
+        put(s1, c1, r0, y0, i);
+        put(s1, c1, r1, y1, i + 1);
+      }
+      if (r1 > 0) {
+        put(s0, c0, r0, y0, i);
+        put(s1, c1, r1, y1, i + 1);
+        put(s0, c0, r1, y1, i + 1);
+      }
+    }
+  }
+}
+
+/** Ellipsoid, smooth shaded. */
+export function blob(
+  w: MeshWriter,
+  x: number, y: number, z: number,
+  rx: number, ry: number, rz: number,
+  paint: Paint,
+  segments = 12,
+  rings = 8
+): void {
+  grow(w, segments * rings * 6);
+  for (let i = 0; i < rings; i++) {
+    const a0 = (i / rings) * Math.PI, a1 = ((i + 1) / rings) * Math.PI;
+    for (let s = 0; s < segments; s++) {
+      const t0 = (s / segments) * Math.PI * 2, t1 = ((s + 1) / segments) * Math.PI * 2;
+      setShade(w, pick(paint, (s + 0.5) / segments, 1 - (i + 0.5) / rings));
+      const put = (a: number, t: number) => {
+        const nx = Math.sin(a) * Math.sin(t), ny = Math.cos(a), nz = Math.sin(a) * Math.cos(t);
+        vertex(w, x + nx * rx, y + ny * ry, z + nz * rz, nx / rx, ny / ry, nz / rz);
+      };
+      if (i < rings - 1) {
+        put(a1, t0);
+        put(a1, t1);
+        put(a0, t1);
+      }
+      if (i > 0) {
+        put(a1, t0);
+        put(a0, t1);
+        put(a0, t0);
+      }
+      if (i === 0 && rings > 1) continue;
+    }
+  }
+}
+
+/** Tapered rod between two points: arms, poles, branches, beams. */
+export function rod(w: MeshWriter, a: P3, b: P3, r0: number, r1: number, color: number, segments = 7): void {
+  const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+  const len = Math.hypot(dx, dy, dz) || 1;
+  const ax = dx / len, ay = dy / len, az = dz / len;
+  // Any vector not parallel to the axis gives a frame
+  const hx = Math.abs(ay) > 0.9 ? 1 : 0, hy = Math.abs(ay) > 0.9 ? 0 : 1;
+  let ux = -az * hy, uy = az * hx, uz = ax * hy - ay * hx;
+  const ul = Math.hypot(ux, uy, uz) || 1;
+  ux /= ul; uy /= ul; uz /= ul;
+  const vx = ay * uz - az * uy, vy = az * ux - ax * uz, vz = ax * uy - ay * ux;
+  grow(w, segments * 12);
+  setShade(w, color);
+  for (let s = 0; s < segments; s++) {
+    const t0 = (s / segments) * Math.PI * 2, t1 = ((s + 1) / segments) * Math.PI * 2;
+    const n0x = ux * Math.cos(t0) + vx * Math.sin(t0), n0y = uy * Math.cos(t0) + vy * Math.sin(t0), n0z = uz * Math.cos(t0) + vz * Math.sin(t0);
+    const n1x = ux * Math.cos(t1) + vx * Math.sin(t1), n1y = uy * Math.cos(t1) + vy * Math.sin(t1), n1z = uz * Math.cos(t1) + vz * Math.sin(t1);
+    const A0: P3 = [a[0] + n0x * r0, a[1] + n0y * r0, a[2] + n0z * r0], A1: P3 = [a[0] + n1x * r0, a[1] + n1y * r0, a[2] + n1z * r0];
+    const B0: P3 = [b[0] + n0x * r1, b[1] + n0y * r1, b[2] + n0z * r1], B1: P3 = [b[0] + n1x * r1, b[1] + n1y * r1, b[2] + n1z * r1];
+    vertex(w, ...A0, n0x, n0y, n0z); vertex(w, ...A1, n1x, n1y, n1z); vertex(w, ...B1, n1x, n1y, n1z);
+    vertex(w, ...A0, n0x, n0y, n0z); vertex(w, ...B1, n1x, n1y, n1z); vertex(w, ...B0, n0x, n0y, n0z);
+    vertex(w, ...a, -ax, -ay, -az); vertex(w, ...A1, -ax, -ay, -az); vertex(w, ...A0, -ax, -ay, -az);
+    vertex(w, ...b, ax, ay, az); vertex(w, ...B0, ax, ay, az); vertex(w, ...B1, ax, ay, az);
+  }
+}
+
+/** One paper-cut layer of land: a wobbly outline with a flat top and an earth face. */
+export function slab(
+  w: MeshWriter,
+  cx: number, cz: number,
+  rx: number, rz: number,
+  y0: number, y1: number,
+  topColor: number, sideColor: number,
+  phase: number,
+  segments = 40,
+  wobble = 0.1
+): void {
+  const edge = (i: number): [number, number] => {
+    const t = (i / segments) * Math.PI * 2;
+    const k = 1 + wobble * (Math.sin(t * 3 + phase) * 0.6 + Math.sin(t * 5 + phase * 2.3) * 0.3 + Math.sin(t * 9 + phase * 1.7) * 0.12);
+    return [cx + Math.sin(t) * rx * k, cz + Math.cos(t) * rz * k];
+  };
+  const keep = w.seed;
+  for (let i = 0; i < segments; i++) {
+    const [x0, z0] = edge(i), [x1, z1] = edge(i + 1);
+    w.seed = keep; // one even shade across the field
+    tri(w, [cx, y1, cz], [x0, y1, z0], [x1, y1, z1], topColor);
+  }
+  for (let i = 0; i < segments; i++) {
+    const [x0, z0] = edge(i), [x1, z1] = edge(i + 1);
+    quad(w, [x0, y0, z0], [x1, y0, z1], [x1, y1, z1], [x0, y1, z0], sideColor);
+  }
+}
+
+/** The same triangles ordered nearest first from (ex, ey, ez), so hidden surfaces are rejected before shading. */
+export function sortNearFirst(mesh: MeshData, ex: number, ey: number, ez: number): MeshData {
+  const faces = mesh.count / 3;
+  const { positions: p } = mesh;
+  const distance = new Float32Array(faces);
+  const order = new Uint32Array(faces);
+  for (let f = 0; f < faces; f++) {
+    const o = f * 9;
+    const x = (p[o] + p[o + 3] + p[o + 6]) / 3 - ex;
+    const y = (p[o + 1] + p[o + 4] + p[o + 7]) / 3 - ey;
+    const z = (p[o + 2] + p[o + 5] + p[o + 8]) / 3 - ez;
+    distance[f] = x * x + y * y + z * z;
+    order[f] = f;
+  }
+  order.sort((a, b) => distance[a] - distance[b]);
+  const pick = (from: Float32Array): Float32Array => {
+    const out = new Float32Array(faces * 9);
+    for (let f = 0; f < faces; f++) for (let k = 0, o = order[f] * 9; k < 9; k++) out[f * 9 + k] = from[o + k];
+    return out;
+  };
+  return { positions: pick(p), normals: pick(mesh.normals), colors: pick(mesh.colors), count: mesh.count };
+}

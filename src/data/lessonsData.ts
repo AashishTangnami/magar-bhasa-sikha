@@ -8,8 +8,6 @@ export const LESSONS: Lesson[] = [
     subtitle: 'Master the ancient 11th-century vowel roots starting with 𑀅 (A) and 𑀆 (Aa)',
     category: 'alphabet',
     level: 1,
-    xpReward: 120,
-    mundriReward: 3,
     steps: [
       {
         type: 'intro',
@@ -19,7 +17,7 @@ export const LESSONS: Lesson[] = [
       {
         type: 'trace',
         title: 'Trace Akkha Glyph: 𑀅 (A / अ)',
-        instructions: 'Draw with golden sand ink upon the crimson canvas following the numbered stroke guides.',
+        instructions: 'Draw the letter with your finger, following the numbered stroke guides.',
         glyphId: 'vowel-a',
       },
       {
@@ -35,12 +33,13 @@ export const LESSONS: Lesson[] = [
         quizQuestion: {
           prompt: 'Which Akkha Lipi character represents the initial sound in "Aapa" (आपा)?',
           options: [
-            { text: '𑀅 (A / अ)', isCorrect: true },
+            { text: '𑀆 (Aa / आ)', isCorrect: true },
+            { text: '𑀅 (A / अ)', isCorrect: false },
             { text: '𑀇 (I / इ)', isCorrect: false },
             { text: '𑀉 (U / उ)', isCorrect: false },
             { text: '𑀓 (Ka / क)', isCorrect: false },
           ],
-          explanation: '𑀅 is the root vowel "A" in Akkha Lipi, representing origin, fatherhood, and beginnings.',
+          explanation: '“Aapa” begins with the long vowel, so it is written with 𑀆 (Aa). 𑀅 is the short A.',
         },
       },
       {
@@ -63,8 +62,6 @@ export const LESSONS: Lesson[] = [
     subtitle: 'Learn the primary guttural consonants: 𑀓 (Ka), 𑀔 (Kha), 𑀕 (Ga), 𑀗 (Nga)',
     category: 'alphabet',
     level: 2,
-    xpReward: 150,
-    mundriReward: 4,
     steps: [
       {
         type: 'intro',
@@ -118,8 +115,6 @@ export const LESSONS: Lesson[] = [
     subtitle: 'Express deep cultural respect across Dhut, Kham, and Kaike dialects',
     category: 'basics',
     level: 3,
-    xpReward: 180,
-    mundriReward: 5,
     steps: [
       {
         type: 'intro',
@@ -160,8 +155,6 @@ export const LESSONS: Lesson[] = [
     subtitle: 'Learn to count 1 to 5 using ancient Akkha digits and Dhut phonetics',
     category: 'basics',
     level: 4,
-    xpReward: 200,
-    mundriReward: 5,
     steps: [
       {
         type: 'intro',
@@ -200,8 +193,6 @@ export const LESSONS: Lesson[] = [
     subtitle: 'Discover Ghalek, Mundri, Patuka, and Chaubandi Cholo vocabulary',
     category: 'culture',
     level: 5,
-    xpReward: 220,
-    mundriReward: 6,
     steps: [
       {
         type: 'intro',
@@ -244,8 +235,6 @@ export const LESSONS: Lesson[] = [
     subtitle: 'Learn Hē (What), Hiké (Why), Kulāk (Where), Su (Who), and Kuncha (How)',
     category: 'basics',
     level: 6,
-    xpReward: 240,
-    mundriReward: 6,
     steps: [
       {
         type: 'intro',
@@ -288,8 +277,6 @@ export const LESSONS: Lesson[] = [
     subtitle: 'Learn to ask names, greetings, well-being, and whereabouts',
     category: 'basics',
     level: 7,
-    xpReward: 260,
-    mundriReward: 7,
     steps: [
       {
         type: 'intro',
@@ -332,8 +319,6 @@ export const LESSONS: Lesson[] = [
     subtitle: 'Learn Boi (Father), Mai (Mother), Jyāke (Eat), Tungke (Drink), and Pukke (Go)',
     category: 'kinship',
     level: 8,
-    xpReward: 280,
-    mundriReward: 8,
     steps: [
       {
         type: 'intro',

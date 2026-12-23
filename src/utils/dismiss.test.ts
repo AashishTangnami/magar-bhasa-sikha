@@ -35,20 +35,20 @@ describe('bindDismiss closes open menus', () => {
     expect(calls).toBe(0);
   });
 
-  it('Navbar wires its menus to bindDismiss', () => {
-    const src = readFileSync(resolve(process.cwd(), 'src/components/Navbar.tsx'), 'utf8');
+  it('the shell dialect popover wires to bindDismiss', () => {
+    const src = readFileSync(resolve(process.cwd(), 'src/components/AppShell.tsx'), 'utf8');
     expect(src.includes('bindDismiss(window')).toBe(true);
     expect(src.includes('overscroll-contain')).toBe(true);
   });
 
-  it('mobile drawer overlays the page, so opening it never shifts layout (a shift fires scroll → instant close)', () => {
-    const src = readFileSync(resolve(process.cwd(), 'src/components/Navbar.tsx'), 'utf8');
-    expect(/ref=\{mobileDrawerRef\} className=\{`absolute inset-x-0 top-full/.test(src)).toBe(true);
+  it('sheets render in a portal so a blurred sticky header never becomes their containing block', () => {
+    const src = readFileSync(resolve(process.cwd(), 'src/components/AppShell.tsx'), 'utf8');
+    expect(src.includes('createPortal(')).toBe(true);
+    expect(src.includes('document.body')).toBe(true);
   });
 
-  it('mobile drawer has a backdrop that swallows the dismiss tap (no click-through to the page)', () => {
-    const src = readFileSync(resolve(process.cwd(), 'src/components/Navbar.tsx'), 'utf8');
-    expect(src.includes('ref={mobileBackdropRef}')).toBe(true);
-    expect(src.includes('!inside(mobileBackdropRef)')).toBe(true);
+  it('sheets have a backdrop that swallows the dismiss tap (no click-through to the page)', () => {
+    const src = readFileSync(resolve(process.cwd(), 'src/components/AppShell.tsx'), 'utf8');
+    expect(/aria-label="Close"\s+tabIndex=\{-1\}\s+onClick=\{onClose\}/.test(src)).toBe(true);
   });
 });

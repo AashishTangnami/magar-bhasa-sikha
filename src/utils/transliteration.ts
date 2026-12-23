@@ -125,46 +125,73 @@ for (let i = 0; i < PHONETIC_KEY_MAPPINGS.length; i++) {
   if (m.roman.length > MAX_KEY_LEN) MAX_KEY_LEN = m.roman.length;
 }
 
+// Vowels after a consonant are written as joined signs (matras); 'a' is already inside the consonant
+const MATRA_KEYS = ['aa', 'ai', 'au', 'ee', 'oo', 'a', 'i', 'u', 'e', 'o'] as const;
+const MATRA_DEVA = ['ा', 'ै', 'ौ', 'ी', 'ू', '', 'ि', 'ु', 'े', 'ो'] as const;
+const MATRA_AKKHA = ['𑀸', '𑁃', '𑁅', '𑀻', '𑀽', '', '𑀺', '𑀼', '𑁂', '𑁄'] as const;
+const VIRAMA_DEVA = '्';
+const VIRAMA_AKKHA = '𑁆';
+
+const isJoiner = (index: number): boolean =>
+  PHONETIC_KEY_MAPPINGS[index].type === 'consonant' || PHONETIC_KEY_MAPPINGS[index].type === 'conjunct';
+
+/** Longest mapping key starting at `at`, or -1. */
+function longestKey(text: string, at: number): number {
+  for (let len = Math.min(MAX_KEY_LEN, text.length - at); len >= 1; len--) {
+    const index = ROMAN_INDEX.get(text.substring(at, at + len));
+    if (index !== undefined) return index;
+  }
+  return -1;
+}
+
 /**
- * Converts Romanized English text to Akkha Lipi and Devanagari phonetically.
- * Greedy longest match (up to MAX_KEY_LEN chars) via hash lookups; unmapped characters pass through.
+ * Converts Romanized text to Akkha Lipi and Devanagari phonetically.
+ * Greedy longest match via hash lookups. A vowel after a consonant joins it, two consonants in a row are
+ * joined by a virama, and a consonant that ends a word is left as it is. Unmapped characters pass through.
  */
 export function romanToAkkha(input: string): { akkha: string; devanagari: string } {
-  const akkhaParts: string[] = [];
-  const devaParts: string[] = [];
   const lower = input.toLowerCase();
+  let akkha = '';
+  let devanagari = '';
   let i = 0;
+  let open = false; // the last thing written was a consonant without a vowel
 
   while (i < lower.length) {
-    if (lower[i] === ' ') {
-      akkhaParts.push(' ');
-      devaParts.push(' ');
+    const index = longestKey(lower, i);
+    if (index < 0) {
+      akkha += input[i];
+      devanagari += input[i];
+      open = false;
       i++;
       continue;
     }
-
-    let matchedLen = 0;
-    for (let len = Math.min(MAX_KEY_LEN, lower.length - i); len >= 1; len--) {
-      const idx = ROMAN_INDEX.get(lower.substring(i, i + len));
-      if (idx !== undefined) {
-        akkhaParts.push(AKKHA_OUT[idx]);
-        devaParts.push(DEVA_OUT[idx]);
-        matchedLen = len;
-        break;
-      }
+    if (!isJoiner(index)) {
+      akkha += AKKHA_OUT[index];
+      devanagari += DEVA_OUT[index];
+      open = false;
+      i += PHONETIC_KEY_MAPPINGS[index].roman.length;
+      continue;
     }
 
-    if (matchedLen > 0) {
-      i += matchedLen;
-    } else {
-      akkhaParts.push(input[i]);
-      devaParts.push(input[i]);
-      i++;
+    if (open) {
+      akkha += VIRAMA_AKKHA;
+      devanagari += VIRAMA_DEVA;
+    }
+    akkha += AKKHA_OUT[index];
+    devanagari += DEVA_OUT[index];
+    // Step over the consonant only; its 'a' is read again as a vowel so 'kaa' and 'kai' join correctly
+    const key = PHONETIC_KEY_MAPPINGS[index].roman;
+    i += key.endsWith('a') ? key.length - 1 : key.length;
+    open = true;
+    for (let v = 0; v < MATRA_KEYS.length; v++) {
+      if (!lower.startsWith(MATRA_KEYS[v], i)) continue;
+      akkha += MATRA_AKKHA[v];
+      devanagari += MATRA_DEVA[v];
+      i += MATRA_KEYS[v].length;
+      open = false;
+      break;
     }
   }
 
-  return {
-    akkha: akkhaParts.join(''),
-    devanagari: devaParts.join(''),
-  };
+  return { akkha, devanagari };
 }

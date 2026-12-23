@@ -12,6 +12,9 @@ import {
   Columns,
   Table as TableIcon,
   Quote,
+  Waves,
+  Mountain,
+  Sun,
 } from 'lucide-react';
 import { formatUnboxedMetadata } from '../utils/perception-impeccable-harness';
 import { matchSearchIndex } from '../utils/search-index';
@@ -48,56 +51,52 @@ export const DialectMatrix: React.FC<DialectMatrixProps> = ({
       className={`space-y-8 pb-16 transition-all ${className}`}
     >
       {/* 1. L1 COGNITIVE ANCHOR: SCHOLARLY & EDITORIAL HEADER */}
-      <section className="space-y-4 pt-2">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-stone-200 dark:border-stone-800">
-          <div className="space-y-2 max-w-2xl">
+      <section className="reveal space-y-4 pt-2">
+        <div className="flex flex-col gap-5 pb-6 border-b border-line">
+          <div className="space-y-2">
             {/* Authentic Cultural Kicker (Clean Unboxed Typography) */}
-            <div className="text-xs font-mono tracking-wider uppercase text-amber-800 dark:text-amber-400 font-semibold">
+            <div className="text-xs text-amber-800 dark:text-amber-400 font-semibold">
               {formatUnboxedMetadata([
                 'मगर भाषा त्रयी अनुसन्धान',
                 'Living Magarat Linguistic Tapestry',
                 'Dhut · Kham · Kaike',
               ])}
             </div>
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-heading font-black tracking-tight text-stone-900 dark:text-stone-100">
+            <h1 className="text-2xl sm:text-3xl font-heading font-black tracking-tight text-stone-900 dark:text-stone-100">
               Dialect Hub: Dhut, Kham &amp; Kaike
             </h1>
-            <p className="text-sm text-stone-700 dark:text-stone-300 leading-relaxed max-w-xl">
+            <p className="text-sm text-stone-700 dark:text-stone-300 leading-relaxed">
               The Magar linguistic continuum spans from the Gandaki river basin slopes to the high alpine highlands of Rolpa and Rukum, and the sacred deity valley of Dolpa. Compare vocabulary, phonetics, and Akkha Lipi side-by-side in real time.
             </p>
           </div>
 
           {/* Minimalist Tabular Stats Dossier */}
           <div
-            className={`flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-3 rounded-2xl border shrink-0 ${
-              isBright
-                ? 'bg-stone-50/80 border-stone-200 text-stone-800'
-                : 'bg-stone-900/60 border-stone-800 text-stone-200'
-            }`}
+            className="self-start flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-3 rounded-2xl border bg-surface-1 border-line text-stone-800 dark:text-stone-200"
           >
             <div className="text-left">
-              <span className="text-[10px] uppercase font-mono tracking-wider block text-stone-500 dark:text-stone-400">
+              <span className="text-xs block text-stone-500 dark:text-stone-400">
                 Dialects
               </span>
-              <span className="text-lg font-bold font-mono tabular-nums text-stone-900 dark:text-white">
+              <span className="text-lg font-bold tabular-nums text-stone-900 dark:text-white">
                 3 Living
               </span>
             </div>
             <div className="hidden sm:block h-8 w-px bg-stone-200 dark:bg-stone-800" />
             <div className="text-left">
-              <span className="text-[10px] uppercase font-mono tracking-wider block text-stone-500 dark:text-stone-400">
+              <span className="text-xs block text-stone-500 dark:text-stone-400">
                 Comparative Corridors
               </span>
-              <span className="text-lg font-bold font-mono tabular-nums text-amber-700 dark:text-amber-400">
+              <span className="text-lg font-bold tabular-nums text-amber-700 dark:text-amber-400">
                 {COMPARATIVE_VOCABULARY.length} Concepts
               </span>
             </div>
             <div className="hidden sm:block h-8 w-px bg-stone-200 dark:bg-stone-800" />
             <div className="text-left">
-              <span className="text-[10px] uppercase font-mono tracking-wider block text-stone-500 dark:text-stone-400">
+              <span className="text-xs block text-stone-500 dark:text-stone-400">
                 Speakers
               </span>
-              <span className="text-lg font-bold font-mono tabular-nums text-stone-900 dark:text-white">
+              <span className="text-lg font-bold tabular-nums text-stone-900 dark:text-white">
                 ~1.1M+
               </span>
             </div>
@@ -106,11 +105,11 @@ export const DialectMatrix: React.FC<DialectMatrixProps> = ({
       </section>
 
       {/* 2. THE TRIO PROFILE CARDS (Stone Palette & Zero Clutter) */}
-      <section className="space-y-3">
-        <div className="text-xs font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 font-semibold px-1">
+      <section className="reveal space-y-3">
+        <h2 className="font-heading text-lg font-bold text-stone-900 dark:text-stone-100 px-1">
           Select Primary Dialect Focus
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        </h2>
+        <div className="grid grid-cols-1 gap-4">
           {Object.values(DIALECTS).map((d) => {
             const isActive = activeDialect === d.id;
             return (
@@ -121,11 +120,11 @@ export const DialectMatrix: React.FC<DialectMatrixProps> = ({
                 className={`relative p-5 rounded-2xl cursor-pointer transition-all duration-200 border flex flex-col justify-between select-none active:scale-[0.99] min-h-11 ${
                   isActive
                     ? isBright
-                      ? 'bg-white border-amber-300 ring-2 ring-amber-400/40 text-stone-900 shadow-sm'
-                      : 'bg-stone-900/80 border-amber-500/40 ring-2 ring-amber-400/30 text-white shadow-md'
+                      ? 'bg-surface-2 border-amber-300 ring-2 ring-amber-400/40 text-stone-900 shadow-sm'
+                      : 'bg-surface-2 border-amber-500/40 ring-2 ring-amber-400/30 text-white shadow-md'
                     : isBright
-                    ? 'bg-stone-50/80 hover:bg-white border-stone-200 text-stone-800 shadow-xs'
-                    : 'bg-stone-900/50 hover:bg-stone-800/80 border-stone-800 text-stone-300'
+                    ? 'bg-surface-1 hover:bg-surface-2 border-line text-stone-800 shadow-xs'
+                    : 'bg-surface-1 hover:bg-surface-2 border-line text-stone-300'
                 }`}
               >
                 <div>
@@ -191,7 +190,7 @@ export const DialectMatrix: React.FC<DialectMatrixProps> = ({
                         <span>Active Focus</span>
                       </span>
                     ) : (
-                      <span className="text-[11px] text-stone-400 dark:text-stone-500">
+                      <span className="text-xs text-stone-400 dark:text-stone-500">
                         Click to Focus
                       </span>
                     )}
@@ -218,7 +217,7 @@ export const DialectMatrix: React.FC<DialectMatrixProps> = ({
                     </div>
                     <div className="flex items-center gap-1.5">
                       <Users className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-                      <span className="font-mono">{d.speakerCountEstimate} Speakers</span>
+                      <span className="">{d.speakerCountEstimate} Speakers</span>
                     </div>
                   </div>
 
@@ -230,14 +229,14 @@ export const DialectMatrix: React.FC<DialectMatrixProps> = ({
 
                 {/* Greeting Footer */}
                 <div className="mt-4 pt-3 border-t border-stone-200 dark:border-stone-800 flex items-center justify-between text-xs">
-                  <span className="text-stone-400 dark:text-stone-500 font-mono text-[11px]">
+                  <span className="text-stone-400 dark:text-stone-500 text-xs">
                     Traditional Greeting:
                   </span>
                   <div className="text-right">
                     <span className="font-bold text-stone-900 dark:text-white block">
                       {d.greeting}
                     </span>
-                    <span className="text-[10px] font-mono text-stone-500 dark:text-stone-400">
+                    <span className="text-xs text-stone-500 dark:text-stone-400">
                       /{d.greetingPhonetic}/
                     </span>
                   </div>
@@ -249,10 +248,10 @@ export const DialectMatrix: React.FC<DialectMatrixProps> = ({
       </section>
 
       {/* 3. STREAMLINED UNIFIED TOOLBAR (Cognitive Load Cap <= 4) */}
-      <section className="space-y-4">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+      <section className="reveal space-y-4">
+        <div className="flex flex-col gap-3">
           {/* Search Input */}
-          <div className="relative flex-1">
+          <div className="relative">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400 pointer-events-none" />
             <input
               type="text"
@@ -261,15 +260,15 @@ export const DialectMatrix: React.FC<DialectMatrixProps> = ({
               placeholder="Search concepts in English, Dhut, Kham, Kaike, or Devanagari..."
               className={`w-full min-h-11 border rounded-xl pl-10 pr-9 py-2.5 text-xs sm:text-sm transition-colors focus:outline-none ${
                 isBright
-                  ? 'bg-white border-stone-200 text-stone-900 placeholder:text-stone-400 focus:border-stone-900 focus:ring-1 focus:ring-stone-900 shadow-xs'
-                  : 'bg-stone-900/60 border-stone-800 text-stone-100 placeholder:text-stone-500 focus:border-stone-400 focus:ring-1 focus:ring-stone-400'
+                  ? 'bg-surface-1 border-line text-stone-900 placeholder:text-stone-400 focus:border-stone-900 focus:ring-1 focus:ring-stone-900 shadow-xs'
+                  : 'bg-surface-1 border-line text-stone-100 placeholder:text-stone-500 focus:border-stone-400 focus:ring-1 focus:ring-stone-400'
               }`}
             />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery('')}
                 aria-label="Clear dialect search query"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 transition-colors cursor-pointer"
+                className="absolute right-1 top-1/2 -translate-y-1/2 min-h-11 min-w-11 flex items-center justify-center rounded-lg text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -277,7 +276,7 @@ export const DialectMatrix: React.FC<DialectMatrixProps> = ({
           </div>
 
           {/* Filter Dropdowns and View Controls */}
-          <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+          <div className="flex flex-wrap items-center gap-2">
             {/* Category Dropdown */}
             <select
               value={selectedCategory}
@@ -285,8 +284,8 @@ export const DialectMatrix: React.FC<DialectMatrixProps> = ({
               aria-label="Filter by Dialect Category"
               className={`flex-1 min-w-[9rem] sm:flex-none min-h-11 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer focus:outline-none ${
                 isBright
-                  ? 'bg-white border-stone-200 text-stone-800 shadow-xs'
-                  : 'bg-stone-900/60 border-stone-800 text-stone-200'
+                  ? 'bg-surface-1 border-line text-stone-800 shadow-xs'
+                  : 'bg-surface-1 border-line text-stone-200'
               }`}
             >
               {DIALECT_CATEGORIES.map((c) => {
@@ -304,15 +303,11 @@ export const DialectMatrix: React.FC<DialectMatrixProps> = ({
 
             {/* View Mode Switcher */}
             <div
-              className={`flex items-center gap-1 p-1 rounded-xl border ${
-                isBright
-                  ? 'bg-stone-100/80 border-stone-200'
-                  : 'bg-stone-900/60 border-stone-800'
-              }`}
+              className="flex items-center gap-1 p-1 rounded-xl border bg-surface-0 border-line"
             >
               <button
                 onClick={() => setComparisonMode('matrix')}
-                className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                className={`min-h-11 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
                   comparisonMode === 'matrix'
                     ? isBright
                       ? 'bg-white text-stone-900 shadow-xs font-bold'
@@ -327,7 +322,7 @@ export const DialectMatrix: React.FC<DialectMatrixProps> = ({
 
               <button
                 onClick={() => setComparisonMode('cards')}
-                className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                className={`min-h-11 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
                   comparisonMode === 'cards'
                     ? isBright
                       ? 'bg-white text-stone-900 shadow-xs font-bold'
@@ -362,28 +357,26 @@ export const DialectMatrix: React.FC<DialectMatrixProps> = ({
       {/* 4. INTERACTIVE HERO SPOTLIGHT / SELECTED WORD DOSSIER */}
       {selectedWord && (
         <section
-          className={`p-6 rounded-2xl border transition-colors ${
-            isBright
-              ? 'bg-stone-50/80 border-stone-200 text-stone-900 shadow-xs'
-              : 'bg-stone-900/60 border-stone-800 text-stone-100 shadow-xl'
+          className={`reveal p-5 sm:p-6 rounded-2xl border transition-colors bg-surface-0 border-line ${
+            isBright ? 'text-stone-900 shadow-xs' : 'text-stone-100 shadow-xl'
           }`}
         >
           {/* Spotlight Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-5 border-b border-stone-200 dark:border-stone-800">
+          <div className="flex flex-col gap-3 pb-4 mb-5 border-b border-line">
             <div className="space-y-1">
-              <span className="text-xs font-mono uppercase tracking-wider text-amber-800 dark:text-amber-400 font-semibold block">
+              <span className="text-xs text-amber-800 dark:text-amber-400 font-semibold block">
                 {formatUnboxedMetadata([
                   'Selected Word Spotlight',
                   selectedWord.category.toUpperCase(),
                   'All 3 Dialects',
                 ])}
               </span>
-              <h2 className="text-2xl font-bold text-stone-900 dark:text-white">
+              <h2 className="text-2xl font-heading font-bold text-stone-900 dark:text-white">
                 {selectedWord.english}
               </h2>
             </div>
             {selectedWord.culturalContext && (
-              <div className="flex items-start gap-2 max-w-md text-xs italic text-stone-600 dark:text-stone-400">
+              <div className="flex items-start gap-2 font-story text-sm italic text-stone-600 dark:text-stone-400">
                 <Quote className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
                 <span>{selectedWord.culturalContext}</span>
               </div>
@@ -391,34 +384,32 @@ export const DialectMatrix: React.FC<DialectMatrixProps> = ({
           </div>
 
           {/* Tri-Column Comparison Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 gap-3">
             {/* 1. Dhut */}
             <div
-              className={`p-5 rounded-xl border transition-colors ${
-                isBright
-                  ? 'bg-white border-stone-200 text-stone-900 shadow-xs'
-                  : 'bg-stone-950 border-stone-800 text-stone-100'
+              className={`p-5 rounded-xl border transition-colors bg-surface-1 border-line ${
+                isBright ? 'text-stone-900 shadow-xs' : 'text-stone-100'
               }`}
             >
               <div className="flex items-center justify-between mb-3 text-xs">
                 <span className="font-semibold text-stone-700 dark:text-stone-300">
-                  🌊 Magar Dhut
+                  <Waves className="inline-block w-3.5 h-3.5 mr-1.5 -mt-0.5 align-middle" aria-hidden="true" />Magar Dhut
                 </span>
-                <span className="text-[10px] font-mono text-stone-400">
+                <span className="text-xs text-stone-400">
                   Gandaki Basin
                 </span>
               </div>
-              <div className="font-mono text-xl font-bold text-stone-900 dark:text-white">
+              <div className="text-xl font-bold text-stone-900 dark:text-white">
                 {selectedWord.dhut.word}
               </div>
-              <div className="font-devanagari text-sm font-medium text-stone-600 dark:text-stone-400 mt-0.5">
+              <div className="font-devanagari text-sm font-medium word-deva mt-0.5">
                 {selectedWord.dhut.deva}
               </div>
-              <div className="text-xs font-mono text-stone-500 dark:text-stone-400 mt-1">
+              <div className="text-xs text-stone-500 dark:text-stone-400 mt-1">
                 /{selectedWord.dhut.phonetic}/
               </div>
               <div className="mt-4 pt-3 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between">
-                <span className="text-[10px] uppercase font-mono text-stone-400">
+                <span className="text-xs text-stone-400">
                   Akkha Lipi
                 </span>
                 <span className="font-akkha text-2xl font-bold text-amber-700 dark:text-amber-400">
@@ -429,31 +420,29 @@ export const DialectMatrix: React.FC<DialectMatrixProps> = ({
 
             {/* 2. Kham */}
             <div
-              className={`p-5 rounded-xl border transition-colors ${
-                isBright
-                  ? 'bg-white border-stone-200 text-stone-900 shadow-xs'
-                  : 'bg-stone-950 border-stone-800 text-stone-100'
+              className={`p-5 rounded-xl border transition-colors bg-surface-1 border-line ${
+                isBright ? 'text-stone-900 shadow-xs' : 'text-stone-100'
               }`}
             >
               <div className="flex items-center justify-between mb-3 text-xs">
                 <span className="font-semibold text-stone-700 dark:text-stone-300">
-                  🏔️ Kham Magar
+                  <Mountain className="inline-block w-3.5 h-3.5 mr-1.5 -mt-0.5 align-middle" aria-hidden="true" />Kham Magar
                 </span>
-                <span className="text-[10px] font-mono text-stone-400">
+                <span className="text-xs text-stone-400">
                   High Alpine
                 </span>
               </div>
-              <div className="font-mono text-xl font-bold text-stone-900 dark:text-white">
+              <div className="text-xl font-bold text-stone-900 dark:text-white">
                 {selectedWord.kham.word}
               </div>
-              <div className="font-devanagari text-sm font-medium text-stone-600 dark:text-stone-400 mt-0.5">
+              <div className="font-devanagari text-sm font-medium word-deva mt-0.5">
                 {selectedWord.kham.deva}
               </div>
-              <div className="text-xs font-mono text-stone-500 dark:text-stone-400 mt-1">
+              <div className="text-xs text-stone-500 dark:text-stone-400 mt-1">
                 /{selectedWord.kham.phonetic}/
               </div>
               <div className="mt-4 pt-3 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between">
-                <span className="text-[10px] uppercase font-mono text-stone-400">
+                <span className="text-xs text-stone-400">
                   Akkha Lipi
                 </span>
                 <span className="font-akkha text-2xl font-bold text-amber-700 dark:text-amber-400">
@@ -464,31 +453,29 @@ export const DialectMatrix: React.FC<DialectMatrixProps> = ({
 
             {/* 3. Kaike */}
             <div
-              className={`p-5 rounded-xl border transition-colors ${
-                isBright
-                  ? 'bg-white border-stone-200 text-stone-900 shadow-xs'
-                  : 'bg-stone-950 border-stone-800 text-stone-100'
+              className={`p-5 rounded-xl border transition-colors bg-surface-1 border-line ${
+                isBright ? 'text-stone-900 shadow-xs' : 'text-stone-100'
               }`}
             >
               <div className="flex items-center justify-between mb-3 text-xs">
                 <span className="font-semibold text-stone-700 dark:text-stone-300">
-                  ☀️ Kaike
+                  <Sun className="inline-block w-3.5 h-3.5 mr-1.5 -mt-0.5 align-middle" aria-hidden="true" />Kaike
                 </span>
-                <span className="text-[10px] font-mono text-stone-400">
+                <span className="text-xs text-stone-400">
                   Dolpa Deities
                 </span>
               </div>
-              <div className="font-mono text-xl font-bold text-stone-900 dark:text-white">
+              <div className="text-xl font-bold text-stone-900 dark:text-white">
                 {selectedWord.kaike.word}
               </div>
-              <div className="font-devanagari text-sm font-medium text-stone-600 dark:text-stone-400 mt-0.5">
+              <div className="font-devanagari text-sm font-medium word-deva mt-0.5">
                 {selectedWord.kaike.deva}
               </div>
-              <div className="text-xs font-mono text-stone-500 dark:text-stone-400 mt-1">
+              <div className="text-xs text-stone-500 dark:text-stone-400 mt-1">
                 /{selectedWord.kaike.phonetic}/
               </div>
               <div className="mt-4 pt-3 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between">
-                <span className="text-[10px] uppercase font-mono text-stone-400">
+                <span className="text-xs text-stone-400">
                   Akkha Lipi
                 </span>
                 <span className="font-akkha text-2xl font-bold text-amber-700 dark:text-amber-400">
@@ -503,36 +490,34 @@ export const DialectMatrix: React.FC<DialectMatrixProps> = ({
       {/* 5. VIEW MODE A: MATRIX TABLE VIEW (Serene & Uncrowded) */}
       {comparisonMode === 'matrix' && (
         <div
-          className={`border rounded-2xl overflow-hidden transition-colors ${
-            isBright
-              ? 'bg-white border-stone-200 shadow-xs'
-              : 'bg-stone-900/60 border-stone-800 shadow-xl'
+          className={`reveal border rounded-2xl overflow-hidden transition-colors bg-surface-1 border-line ${
+            isBright ? 'shadow-xs' : 'shadow-xl'
           }`}
         >
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
                 <tr
-                  className={`border-b uppercase font-mono text-[10px] tracking-wider ${
+                  className={`border-b text-xs ${
                     isBright
-                      ? 'bg-stone-50 border-stone-200 text-stone-500'
-                      : 'bg-stone-950 border-stone-800 text-stone-400'
+                      ? 'bg-surface-0 border-line text-stone-500'
+                      : 'bg-surface-0 border-line text-stone-400'
                   }`}
                 >
                   <th className="p-4">English Concept</th>
                   <th className="p-4">
                     <span className="font-semibold text-stone-800 dark:text-stone-200">
-                      🌊 Dhut (Gandaki Basin)
+                      <Waves className="inline-block w-3.5 h-3.5 mr-1.5 -mt-0.5 align-middle" aria-hidden="true" />Dhut (Gandaki Basin)
                     </span>
                   </th>
                   <th className="p-4">
                     <span className="font-semibold text-stone-800 dark:text-stone-200">
-                      🏔️ Kham (High Alpine)
+                      <Mountain className="inline-block w-3.5 h-3.5 mr-1.5 -mt-0.5 align-middle" aria-hidden="true" />Kham (High Alpine)
                     </span>
                   </th>
                   <th className="p-4">
                     <span className="font-semibold text-stone-800 dark:text-stone-200">
-                      ☀️ Kaike (Dolpa Deities)
+                      <Sun className="inline-block w-3.5 h-3.5 mr-1.5 -mt-0.5 align-middle" aria-hidden="true" />Kaike (Dolpa Deities)
                     </span>
                   </th>
                   <th className="p-4 text-right">Akkha Script</th>
@@ -567,7 +552,7 @@ export const DialectMatrix: React.FC<DialectMatrixProps> = ({
                           {item.english}
                         </div>
                         {item.culturalContext && (
-                          <div className="text-[11px] text-stone-500 dark:text-stone-400 line-clamp-1 mt-0.5">
+                          <div className="text-xs text-stone-500 dark:text-stone-400 line-clamp-1 mt-0.5">
                             {item.culturalContext}
                           </div>
                         )}
@@ -575,14 +560,14 @@ export const DialectMatrix: React.FC<DialectMatrixProps> = ({
 
                       {/* Dhut */}
                       <td className="p-4">
-                        <div className="font-mono font-bold text-stone-900 dark:text-white">
+                        <div className="font-bold text-stone-900 dark:text-white">
                           {item.dhut.word}
                         </div>
                         <div className="flex items-center gap-1.5 text-xs mt-0.5">
-                          <span className="font-devanagari text-stone-500 dark:text-stone-400">
+                          <span className="font-devanagari word-deva">
                             {item.dhut.deva}
                           </span>
-                          <span className="text-[10px] font-mono text-stone-400">
+                          <span className="text-xs text-stone-400">
                             /{item.dhut.phonetic}/
                           </span>
                         </div>
@@ -590,14 +575,14 @@ export const DialectMatrix: React.FC<DialectMatrixProps> = ({
 
                       {/* Kham */}
                       <td className="p-4">
-                        <div className="font-mono font-bold text-stone-900 dark:text-white">
+                        <div className="font-bold text-stone-900 dark:text-white">
                           {item.kham.word}
                         </div>
                         <div className="flex items-center gap-1.5 text-xs mt-0.5">
-                          <span className="font-devanagari text-stone-500 dark:text-stone-400">
+                          <span className="font-devanagari word-deva">
                             {item.kham.deva}
                           </span>
-                          <span className="text-[10px] font-mono text-stone-400">
+                          <span className="text-xs text-stone-400">
                             /{item.kham.phonetic}/
                           </span>
                         </div>
@@ -605,14 +590,14 @@ export const DialectMatrix: React.FC<DialectMatrixProps> = ({
 
                       {/* Kaike */}
                       <td className="p-4">
-                        <div className="font-mono font-bold text-stone-900 dark:text-white">
+                        <div className="font-bold text-stone-900 dark:text-white">
                           {item.kaike.word}
                         </div>
                         <div className="flex items-center gap-1.5 text-xs mt-0.5">
-                          <span className="font-devanagari text-stone-500 dark:text-stone-400">
+                          <span className="font-devanagari word-deva">
                             {item.kaike.deva}
                           </span>
-                          <span className="text-[10px] font-mono text-stone-400">
+                          <span className="text-xs text-stone-400">
                             /{item.kaike.phonetic}/
                           </span>
                         </div>
@@ -635,7 +620,7 @@ export const DialectMatrix: React.FC<DialectMatrixProps> = ({
 
       {/* 6. VIEW MODE B: COMPARATIVE CARDS VIEW (Tri-Column Stone Dossiers) */}
       {comparisonMode === 'cards' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="reveal grid grid-cols-1 gap-4">
           {filteredVocab.map((item) => {
             const isSelected = selectedWord.id === item.id;
             return (
@@ -647,21 +632,21 @@ export const DialectMatrix: React.FC<DialectMatrixProps> = ({
                 className={`p-5 rounded-2xl border transition-all cursor-pointer select-none active:scale-[0.99] flex flex-col justify-between ${
                   isSelected
                     ? isBright
-                      ? 'bg-white border-amber-300 ring-2 ring-amber-400/40 shadow-sm'
-                      : 'bg-stone-900/80 border-amber-500/40 ring-2 ring-amber-400/30 text-white shadow-md'
+                      ? 'bg-surface-2 border-amber-300 ring-2 ring-amber-400/40 shadow-sm'
+                      : 'bg-surface-2 border-amber-500/40 ring-2 ring-amber-400/30 text-white shadow-md'
                     : isBright
-                    ? 'bg-stone-50/80 hover:bg-white border-stone-200 text-stone-800 shadow-xs'
-                    : 'bg-stone-900/50 hover:bg-stone-800/80 border-stone-800 text-stone-300'
+                    ? 'bg-surface-1 hover:bg-surface-2 border-line text-stone-800 shadow-xs'
+                    : 'bg-surface-1 hover:bg-surface-2 border-line text-stone-300'
                 }`}
               >
                 <div>
                   {/* Top Header */}
                   <div className="flex items-start justify-between gap-3 mb-3">
                     <div>
-                      <span className="text-[10px] font-mono uppercase tracking-wider text-amber-800 dark:text-amber-400 font-semibold block">
+                      <span className="text-xs text-amber-800 dark:text-amber-400 font-semibold block">
                         {item.category}
                       </span>
-                      <h3 className="text-lg font-bold text-stone-900 dark:text-white">
+                      <h3 className="text-lg font-heading font-bold text-stone-900 dark:text-white">
                         {item.english}
                       </h3>
                     </div>
@@ -680,66 +665,54 @@ export const DialectMatrix: React.FC<DialectMatrixProps> = ({
                   <div className="grid grid-cols-3 gap-2.5 pt-2 border-t border-stone-200 dark:border-stone-800 text-left">
                     {/* Dhut */}
                     <div
-                      className={`p-2.5 rounded-lg border ${
-                        isBright
-                          ? 'bg-white border-stone-200'
-                          : 'bg-stone-950 border-stone-800'
-                      }`}
+                      className="min-w-0 p-2.5 rounded-lg border bg-surface-1 border-line"
                     >
-                      <span className="text-[9px] uppercase font-mono block text-stone-400 mb-1">
-                        🌊 Dhut
+                      <span className="text-xs block text-stone-400 mb-1">
+                        <Waves className="inline-block w-3.5 h-3.5 mr-1.5 -mt-0.5 align-middle" aria-hidden="true" />Dhut
                       </span>
-                      <div className="font-mono text-xs font-bold text-stone-900 dark:text-white truncate">
+                      <div className="text-xs font-bold text-stone-900 dark:text-white truncate">
                         {item.dhut.word}
                       </div>
-                      <div className="text-[10px] text-stone-500 dark:text-stone-400 font-devanagari truncate">
+                      <div className="text-xs word-deva font-devanagari truncate">
                         {item.dhut.deva}
                       </div>
                     </div>
 
                     {/* Kham */}
                     <div
-                      className={`p-2.5 rounded-lg border ${
-                        isBright
-                          ? 'bg-white border-stone-200'
-                          : 'bg-stone-950 border-stone-800'
-                      }`}
+                      className="min-w-0 p-2.5 rounded-lg border bg-surface-1 border-line"
                     >
-                      <span className="text-[9px] uppercase font-mono block text-stone-400 mb-1">
-                        🏔️ Kham
+                      <span className="text-xs block text-stone-400 mb-1">
+                        <Mountain className="inline-block w-3.5 h-3.5 mr-1.5 -mt-0.5 align-middle" aria-hidden="true" />Kham
                       </span>
-                      <div className="font-mono text-xs font-bold text-stone-900 dark:text-white truncate">
+                      <div className="text-xs font-bold text-stone-900 dark:text-white truncate">
                         {item.kham.word}
                       </div>
-                      <div className="text-[10px] text-stone-500 dark:text-stone-400 font-devanagari truncate">
+                      <div className="text-xs word-deva font-devanagari truncate">
                         {item.kham.deva}
                       </div>
                     </div>
 
                     {/* Kaike */}
                     <div
-                      className={`p-2.5 rounded-lg border ${
-                        isBright
-                          ? 'bg-white border-stone-200'
-                          : 'bg-stone-950 border-stone-800'
-                      }`}
+                      className="min-w-0 p-2.5 rounded-lg border bg-surface-1 border-line"
                     >
-                      <span className="text-[9px] uppercase font-mono block text-stone-400 mb-1">
-                        ☀️ Kaike
+                      <span className="text-xs block text-stone-400 mb-1">
+                        <Sun className="inline-block w-3.5 h-3.5 mr-1.5 -mt-0.5 align-middle" aria-hidden="true" />Kaike
                       </span>
-                      <div className="font-mono text-xs font-bold text-stone-900 dark:text-white truncate">
+                      <div className="text-xs font-bold text-stone-900 dark:text-white truncate">
                         {item.kaike.word}
                       </div>
-                      <div className="text-[10px] text-stone-500 dark:text-stone-400 font-devanagari truncate">
+                      <div className="text-xs word-deva font-devanagari truncate">
                         {item.kaike.deva}
                       </div>
                     </div>
                   </div>
                 </div>
 
-                <div className="mt-4 pt-3 flex items-center justify-between text-[11px] text-stone-400 dark:text-stone-500">
+                <div className="mt-4 pt-3 flex items-center justify-between text-xs text-stone-400 dark:text-stone-500">
                   <span>Click to view detailed spotlight</span>
-                  <span className="font-mono">
+                  <span className="">
                     /{item.dhut.phonetic}/
                   </span>
                 </div>

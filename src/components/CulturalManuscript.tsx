@@ -75,20 +75,14 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
   return (
     <div
       id="magar-heritage-portal"
-      className={`rounded-2xl border transition-all duration-200 p-5 md:p-7 shadow-xl space-y-6 ${
-        isBright
-          ? 'bg-stone-50/80 border-stone-200 text-stone-900 shadow-stone-200/50'
-          : 'bg-stone-950/70 border-stone-800 text-stone-100'
-      } ${className}`}
+      className={`space-y-6 pb-12 ${isBright ? 'text-stone-900' : 'text-stone-100'} ${className}`}
     >
       {/* Heritage Portal Header Banner */}
       <div
-        className={`flex flex-col lg:flex-row lg:items-center justify-between gap-5 border-b pb-6 ${
-          isBright ? 'border-stone-200' : 'border-stone-800'
-        }`}
+        className="reveal flex flex-col gap-5 border-b pb-6 border-line"
       >
         <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="text-amber-800 dark:text-amber-400 font-semibold tracking-wide">
               मगर मौलिक सम्पदा र संस्कृति
             </span>
@@ -103,7 +97,7 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
           </div>
 
           <h2
-            className={`text-2xl md:text-3xl font-heading font-black tracking-tight ${
+            className={`text-2xl sm:text-3xl font-heading font-black tracking-tight ${
               isBright ? 'text-stone-900' : 'text-stone-100'
             }`}
           >
@@ -111,7 +105,7 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
           </h2>
 
           <p
-            className={`text-xs md:text-sm max-w-3xl leading-relaxed ${
+            className={`text-sm leading-relaxed ${
               isBright ? 'text-stone-600' : 'text-stone-400'
             }`}
           >
@@ -123,7 +117,7 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
 
         {/* Traditional Greeting Cultural Anchor */}
         <div
-          className={`flex items-center gap-3.5 px-4 py-3 rounded-xl border shrink-0 ${
+          className={`self-start flex items-center gap-3.5 px-4 py-3 rounded-xl border ${
             isBright
               ? 'bg-amber-50/70 border-amber-200/80 text-amber-950'
               : 'bg-amber-950/30 border-amber-800/40 text-amber-200'
@@ -133,7 +127,7 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
             𑀅
           </div>
           <div>
-            <span className="text-[10px] uppercase font-mono block opacity-75">
+            <span className="text-xs block opacity-75">
               Magar Cultural Greeting
             </span>
             <span className="text-sm font-bold font-heading">
@@ -145,17 +139,19 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
 
       {/* Main Heritage Category Navigation Tabs */}
       <div
-        className={`flex flex-wrap items-center gap-1.5 p-1.5 rounded-xl border ${
-          isBright ? 'bg-stone-100/90 border-stone-200' : 'bg-stone-900/90 border-stone-800'
-        }`}
+        role="tablist"
+        aria-label="Heritage categories"
+        className={`flex items-center gap-1.5 p-1.5 rounded-xl border overflow-x-auto scrollbar-none snap-x bg-surface-1 border-line`}
       >
         {HERITAGE_TABS.map((tab) => {
           const Icon = HERITAGE_TAB_ICONS[tab.id];
           return (
             <button
               key={tab.id}
+              role="tab"
+              aria-selected={activeHeritageTab === tab.id}
               onClick={() => setActiveHeritageTab(tab.id)}
-              className={`flex items-center gap-2 px-3.5 py-2.5 rounded-lg text-xs font-semibold transition-all min-h-11 ${
+              className={`shrink-0 snap-start whitespace-nowrap flex items-center gap-2 px-3.5 py-2.5 rounded-lg text-sm font-semibold transition-all min-h-11 ${
                 activeHeritageTab === tab.id
                   ? 'bg-white text-stone-950 font-bold shadow-xs dark:bg-stone-800 dark:text-stone-100'
                   : isBright
@@ -176,7 +172,7 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
       {activeHeritageTab === 'dances' && (
         <div className="space-y-6">
           {/* Dance Selector Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          <div className="grid grid-cols-2 @sm:grid-cols-3 gap-3">
             {DANCE_HERITAGE.map((dance) => {
               const isSelected = dance.id === selectedDance.id;
               return (
@@ -189,17 +185,17 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
                         ? 'bg-white border-amber-600/80 shadow-md ring-1 ring-amber-600/20'
                         : 'bg-stone-900 border-amber-500/80 shadow-md ring-1 ring-amber-500/20'
                       : isBright
-                      ? 'bg-white/70 border-stone-200 hover:border-stone-300 hover:bg-stone-100/50 text-stone-800'
-                      : 'bg-stone-900/40 border-stone-800 hover:border-stone-700 hover:bg-stone-800/40 text-stone-200'
+                      ? 'bg-surface-1 border-line hover:border-line-strong hover:bg-stone-100/50 text-stone-800'
+                      : 'bg-surface-1 border-line hover:border-line-strong hover:bg-stone-800/40 text-stone-200'
                   }`}
                 >
-                  <div className="text-[10px] uppercase font-mono text-stone-500 dark:text-stone-400 line-clamp-1">
+                  <div className="text-xs text-stone-500 dark:text-stone-400 line-clamp-1">
                     {dance.originRegion.split(',')[0]}
                   </div>
                   <div className="text-xs font-bold font-heading mt-0.5 line-clamp-1 text-stone-900 dark:text-stone-100">
                     {dance.nameNepali}
                   </div>
-                  <div className="text-[11px] font-akkha font-bold line-clamp-1 mt-0.5 text-amber-700 dark:text-amber-400">
+                  <div className="text-xs font-akkha font-bold line-clamp-1 mt-0.5 text-amber-700 dark:text-amber-400">
                     {dance.nameAkkha}
                   </div>
                 </button>
@@ -208,22 +204,16 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
           </div>
 
           {/* Detailed Selected Dance Showcase */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Left 2 Cols: Comprehensive Overview & Structure */}
+          <div className="space-y-6">
+            {/* Overview & Structure */}
             <div
-              className={`lg:col-span-2 space-y-5 rounded-xl border p-5 md:p-6 ${
-                isBright
-                  ? 'bg-white/80 border-stone-200 shadow-xs'
-                  : 'bg-stone-900/60 border-stone-800 shadow-xs'
-              }`}
+              className={`reveal space-y-5 rounded-xl border p-5 sm:p-6 bg-surface-1 border-line shadow-xs`}
             >
               <div
-                className={`flex flex-wrap items-start justify-between gap-3 border-b pb-4 ${
-                  isBright ? 'border-stone-200' : 'border-stone-800'
-                }`}
+                className={`flex flex-wrap items-start justify-between gap-3 border-b pb-4 border-line`}
               >
                 <div>
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span className="font-semibold text-stone-800 dark:text-stone-200">
                       {selectedDance.historicalEra}
                     </span>
@@ -234,7 +224,7 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
                   </div>
 
                   <h3
-                    className={`text-2xl md:text-3xl font-heading font-black mt-1.5 ${
+                    className={`text-2xl sm:text-3xl font-heading font-black mt-1.5 ${
                       isBright ? 'text-stone-900' : 'text-stone-100'
                     }`}
                   >
@@ -249,7 +239,7 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
 
               {/* Description */}
               <p
-                className={`text-xs md:text-sm leading-relaxed ${
+                className={`font-story text-base leading-relaxed ${
                   isBright ? 'text-stone-700' : 'text-stone-300'
                 }`}
               >
@@ -265,14 +255,14 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-wider font-mono text-amber-800 dark:text-amber-400">
+                  <span className="text-xs font-bold text-amber-800 dark:text-amber-400">
                     Authentic Bhaka Verse (मौलिक भाका)
                   </span>
                 </div>
-                <div className="text-lg md:text-xl font-heading font-akkha font-bold tracking-wide text-amber-700 dark:text-amber-400">
+                <div className="text-lg sm:text-xl font-heading font-akkha font-bold tracking-wide text-amber-700 dark:text-amber-400">
                   {selectedDance.sampleBhakaVerse.akkha}
                 </div>
-                <div className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+                <div className="text-sm font-semibold font-devanagari word-deva">
                   {selectedDance.sampleBhakaVerse.deva}
                 </div>
                 <div className="text-xs italic text-stone-600 dark:text-stone-400">
@@ -283,25 +273,25 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
               {/* Step-by-Step Choreography & Performance Stages */}
               <div className="space-y-3">
                 <h4
-                  className={`text-xs uppercase tracking-wider font-bold font-mono flex items-center gap-2 ${
+                  className={`font-heading text-sm font-bold flex items-center gap-2 ${
                     isBright ? 'text-stone-800' : 'text-stone-200'
                   }`}
                 >
                   <Layers className="w-4 h-4 text-amber-700 dark:text-amber-400" />
                   <span>Performance Stages & Choreography (नृत्य चरणहरू)</span>
                 </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 @lg:grid-cols-2 gap-3">
                   {selectedDance.performanceStructure.map((step, idx) => (
                     <div
                       key={idx}
                       className={`p-3.5 rounded-xl border space-y-1 ${
                         isBright
-                          ? 'border-stone-200 bg-white text-stone-800 shadow-xs'
-                          : 'border-stone-800 bg-stone-900/40 text-stone-300'
+                          ? 'border-line bg-surface-1 text-stone-800 shadow-xs'
+                          : 'border-line bg-surface-1 text-stone-300'
                       }`}
                     >
-                      <div className="flex items-center gap-2 text-xs font-bold font-mono text-stone-900 dark:text-stone-100">
-                        <span className="w-5 h-5 rounded-md flex items-center justify-center text-[10px] bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700">
+                      <div className="flex items-center gap-2 text-xs font-bold text-stone-900 dark:text-stone-100">
+                        <span className="w-5 h-5 rounded-md flex items-center justify-center text-xs bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700">
                           {idx + 1}
                         </span>
                         <span>Phase {idx + 1}</span>
@@ -315,17 +305,17 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
               </div>
             </div>
 
-            {/* Right Col: Attire, Instruments & Significance */}
-            <div className="space-y-4">
+            {/* Attire, Instruments & Significance */}
+            <div className="reveal space-y-4">
               {/* Cultural Significance Card */}
               <div
                 className={`rounded-xl border p-5 space-y-2 ${
                   isBright
-                    ? 'bg-white/80 border-stone-200 text-stone-900'
-                    : 'bg-stone-900/60 border-stone-800 text-stone-100'
+                    ? 'bg-surface-1 border-line text-stone-900'
+                    : 'bg-surface-1 border-line text-stone-100'
                 }`}
               >
-                <h4 className="text-xs uppercase tracking-wider font-bold text-stone-900 dark:text-stone-100 font-mono flex items-center gap-2">
+                <h4 className="font-heading text-sm font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
                   <Heart className="w-4 h-4 text-amber-700 dark:text-amber-400" />
                   <span>Cultural Significance</span>
                 </h4>
@@ -338,11 +328,11 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
               <div
                 className={`rounded-xl border p-5 space-y-3 ${
                   isBright
-                    ? 'bg-white/80 border-stone-200 text-stone-900'
-                    : 'bg-stone-900/60 border-stone-800 text-stone-100'
+                    ? 'bg-surface-1 border-line text-stone-900'
+                    : 'bg-surface-1 border-line text-stone-100'
                 }`}
               >
-                <h4 className="text-xs uppercase tracking-wider font-bold text-stone-900 dark:text-stone-100 font-mono flex items-center gap-2">
+                <h4 className="font-heading text-sm font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
                   <Flame className="w-4 h-4 text-amber-700 dark:text-amber-400" />
                   <span>Instruments Used (बाजागाजा)</span>
                 </h4>
@@ -352,7 +342,7 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
                       key={idx}
                       className={`text-xs font-medium px-2.5 py-1 rounded-lg border ${
                         isBright
-                          ? 'border-stone-200 bg-stone-100 text-stone-800'
+                          ? 'border-line bg-stone-100 text-stone-800'
                           : 'border-stone-700 bg-stone-800 text-stone-200'
                       }`}
                     >
@@ -366,11 +356,11 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
               <div
                 className={`rounded-xl border p-5 space-y-2 ${
                   isBright
-                    ? 'bg-white/80 border-stone-200 text-stone-900'
-                    : 'bg-stone-900/60 border-stone-800 text-stone-100'
+                    ? 'bg-surface-1 border-line text-stone-900'
+                    : 'bg-surface-1 border-line text-stone-100'
                 }`}
               >
-                <h4 className="text-xs uppercase tracking-wider font-bold text-stone-900 dark:text-stone-100 font-mono flex items-center gap-2">
+                <h4 className="font-heading text-sm font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
                   <Crown className="w-4 h-4 text-amber-700 dark:text-amber-400" />
                   <span>Costumes & Ornaments (भेषभूषा)</span>
                 </h4>
@@ -383,11 +373,11 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
               <div
                 className={`rounded-xl border p-5 space-y-2 ${
                   isBright
-                    ? 'bg-white/80 border-stone-200 text-stone-900'
-                    : 'bg-stone-900/60 border-stone-800 text-stone-100'
+                    ? 'bg-surface-1 border-line text-stone-900'
+                    : 'bg-surface-1 border-line text-stone-100'
                 }`}
               >
-                <h4 className="text-xs uppercase tracking-wider font-bold text-stone-900 dark:text-stone-100 font-mono flex items-center gap-2">
+                <h4 className="font-heading text-sm font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
                   <Calendar className="w-4 h-4 text-amber-700 dark:text-amber-400" />
                   <span>Celebrated During</span>
                 </h4>
@@ -397,7 +387,7 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
                       key={idx}
                       className={`text-xs font-medium px-2.5 py-1 rounded-lg border ${
                         isBright
-                          ? 'border-stone-200 bg-stone-100 text-stone-800'
+                          ? 'border-line bg-stone-100 text-stone-800'
                           : 'border-stone-700 bg-stone-800 text-stone-200'
                       }`}
                     >
@@ -417,7 +407,7 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
       {activeHeritageTab === 'history' && (
         <div className="space-y-6">
           {/* History Nav Tabs */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 @md:grid-cols-2 gap-3">
             {MAGARAT_HISTORY.map((item) => {
               const isSelected = item.id === selectedHistory.id;
               return (
@@ -430,11 +420,11 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
                         ? 'bg-white border-amber-600/80 shadow-md ring-1 ring-amber-600/20'
                         : 'bg-stone-900 border-amber-500/80 shadow-md ring-1 ring-amber-500/20'
                       : isBright
-                      ? 'bg-white/70 border-stone-200 hover:border-stone-300 hover:bg-stone-100/50 text-stone-800'
-                      : 'bg-stone-900/40 border-stone-800 hover:border-stone-700 hover:bg-stone-800/40 text-stone-200'
+                      ? 'bg-surface-1 border-line hover:border-line-strong hover:bg-stone-100/50 text-stone-800'
+                      : 'bg-surface-1 border-line hover:border-line-strong hover:bg-stone-800/40 text-stone-200'
                   }`}
                 >
-                  <div className="text-[10px] uppercase font-mono text-stone-500 dark:text-stone-400">
+                  <div className="text-xs text-stone-500 dark:text-stone-400">
                     {item.era}
                   </div>
                   <div className="text-sm font-bold font-heading mt-0.5 text-stone-900 dark:text-stone-100">
@@ -450,23 +440,21 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
 
           {/* History Card Detail */}
           <div
-            className={`rounded-xl border p-5 md:p-6 space-y-6 ${
+            className={`reveal rounded-xl border p-5 sm:p-6 space-y-6 ${
               isBright
-                ? 'bg-white/80 border-stone-200 text-stone-900 shadow-xs'
-                : 'bg-stone-900/60 border-stone-800 text-stone-100 shadow-xs'
+                ? 'bg-surface-1 border-line text-stone-900 shadow-xs'
+                : 'bg-surface-1 border-line text-stone-100 shadow-xs'
             }`}
           >
             <div
-              className={`flex flex-wrap items-start justify-between gap-3 border-b pb-4 ${
-                isBright ? 'border-stone-200' : 'border-stone-800'
-              }`}
+              className={`flex flex-wrap items-start justify-between gap-3 border-b pb-4 border-line`}
             >
               <div>
-                <span className="text-xs font-mono uppercase font-semibold text-amber-800 dark:text-amber-400">
+                <span className="text-xs font-semibold text-amber-800 dark:text-amber-400">
                   {selectedHistory.region} · {selectedHistory.era}
                 </span>
                 <h3
-                  className={`text-2xl md:text-3xl font-heading font-black mt-1 ${
+                  className={`text-2xl sm:text-3xl font-heading font-black mt-1 ${
                     isBright ? 'text-stone-900' : 'text-stone-100'
                   }`}
                 >
@@ -476,7 +464,7 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
             </div>
 
             <p
-              className={`text-sm leading-relaxed ${
+              className={`font-story text-base leading-relaxed ${
                 isBright ? 'text-stone-700' : 'text-stone-300'
               }`}
             >
@@ -484,17 +472,17 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
             </p>
 
             {/* Key Highlights Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 gap-3">
               {selectedHistory.keyHighlights.map((hl, idx) => (
                 <div
                   key={idx}
                   className={`p-3.5 rounded-xl border space-y-1 ${
                     isBright
-                      ? 'border-stone-200 bg-stone-50 text-stone-900'
-                      : 'border-stone-800 bg-stone-900/40 text-stone-100'
+                      ? 'border-line bg-surface-0 text-stone-900'
+                      : 'border-line bg-surface-1 text-stone-100'
                   }`}
                 >
-                  <span className="text-[10px] uppercase font-mono block text-stone-500 dark:text-stone-400">
+                  <span className="text-xs block text-stone-500 dark:text-stone-400">
                     {hl.label}
                   </span>
                   <span className="text-xs font-bold block text-stone-900 dark:text-stone-100">
@@ -507,7 +495,7 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
             {/* Detailed Historical Narratives */}
             <div className="space-y-3">
               <h4
-                className={`text-xs uppercase tracking-wider font-bold font-mono ${
+                className={`font-heading text-sm font-bold ${
                   isBright ? 'text-stone-800' : 'text-stone-200'
                 }`}
               >
@@ -519,13 +507,13 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
                     key={idx}
                     className={`flex items-start gap-3 p-3.5 rounded-xl border ${
                       isBright
-                        ? 'border-stone-200 bg-stone-50/60'
-                        : 'border-stone-800 bg-stone-900/30'
+                        ? 'border-line bg-surface-0'
+                        : 'border-line bg-surface-1'
                     }`}
                   >
                     <CheckCircle2 className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
                     <p
-                      className={`text-xs md:text-sm leading-relaxed ${
+                      className={`text-sm leading-relaxed ${
                         isBright ? 'text-stone-700' : 'text-stone-300'
                       }`}
                     >
@@ -544,25 +532,25 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
       {/* ========================================================================= */}
       {activeHeritageTab === 'festivals' && (
         <div className="space-y-6">
-          {/* Festival Tabs */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {/* Festival Tabs: horizontal snap strip */}
+          <div className="flex gap-3 overflow-x-auto snap-x pb-1">
             {FESTIVAL_HERITAGE.map((fest) => {
               const isSelected = fest.id === selectedFestival.id;
               return (
                 <button
                   key={fest.id}
                   onClick={() => setSelectedFestival(fest)}
-                  className={`p-4 rounded-xl text-left transition-all border min-h-11 ${
+                  className={`shrink-0 snap-start w-52 p-4 rounded-xl text-left transition-all border min-h-11 ${
                     isSelected
                       ? isBright
                         ? 'bg-white border-amber-600/80 shadow-md ring-1 ring-amber-600/20'
                         : 'bg-stone-900 border-amber-500/80 shadow-md ring-1 ring-amber-500/20'
                       : isBright
-                      ? 'bg-white/70 border-stone-200 hover:border-stone-300 hover:bg-stone-100/50 text-stone-800'
-                      : 'bg-stone-900/40 border-stone-800 hover:border-stone-700 hover:bg-stone-800/40 text-stone-200'
+                      ? 'bg-surface-1 border-line hover:border-line-strong hover:bg-stone-100/50 text-stone-800'
+                      : 'bg-surface-1 border-line hover:border-line-strong hover:bg-stone-800/40 text-stone-200'
                   }`}
                 >
-                  <div className="text-[10px] uppercase font-mono text-stone-500 dark:text-stone-400">
+                  <div className="text-xs text-stone-500 dark:text-stone-400">
                     {fest.monthTiming}
                   </div>
                   <div className="text-sm font-bold font-heading mt-0.5 text-stone-900 dark:text-stone-100">
@@ -578,22 +566,20 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
 
           {/* Festival Detail Card */}
           <div
-            className={`rounded-xl border p-5 md:p-6 space-y-6 ${
+            className={`reveal rounded-xl border p-5 sm:p-6 space-y-6 ${
               isBright
-                ? 'bg-white/80 border-stone-200 text-stone-900 shadow-xs'
-                : 'bg-stone-900/60 border-stone-800 text-stone-100 shadow-xs'
+                ? 'bg-surface-1 border-line text-stone-900 shadow-xs'
+                : 'bg-surface-1 border-line text-stone-100 shadow-xs'
             }`}
           >
             <div
-              className={`border-b pb-4 space-y-1 ${
-                isBright ? 'border-stone-200' : 'border-stone-800'
-              }`}
+              className={`border-b pb-4 space-y-1 border-line`}
             >
-              <div className="text-xs font-mono uppercase text-stone-500 dark:text-stone-400">
+              <div className="text-xs text-stone-500 dark:text-stone-400">
                 {selectedFestival.monthTiming}
               </div>
               <h3
-                className={`text-2xl md:text-3xl font-heading font-black ${
+                className={`text-2xl sm:text-3xl font-heading font-black ${
                   isBright ? 'text-stone-900' : 'text-stone-100'
                 }`}
               >
@@ -613,15 +599,15 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
             </p>
 
             {/* Sacred Rituals Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <div
                 className={`p-4 rounded-xl border space-y-3 ${
                   isBright
-                    ? 'border-stone-200 bg-stone-50/70 text-stone-800'
-                    : 'border-stone-800 bg-stone-900/40 text-stone-200'
+                    ? 'border-line bg-surface-0 text-stone-800'
+                    : 'border-line bg-surface-1 text-stone-200'
                 }`}
               >
-                <h4 className="text-xs uppercase font-bold text-stone-900 dark:text-stone-100 font-mono flex items-center gap-2">
+                <h4 className="font-heading text-sm font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-amber-700 dark:text-amber-400" />
                   <span>Sacred Rituals & Procedures (धार्मिक विधि)</span>
                 </h4>
@@ -640,11 +626,11 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
               <div
                 className={`p-4 rounded-xl border space-y-3 ${
                   isBright
-                    ? 'border-stone-200 bg-stone-50/70 text-stone-800'
-                    : 'border-stone-800 bg-stone-900/40 text-stone-200'
+                    ? 'border-line bg-surface-0 text-stone-800'
+                    : 'border-line bg-surface-1 text-stone-200'
                 }`}
               >
-                <h4 className="text-xs uppercase font-bold text-stone-900 dark:text-stone-100 font-mono flex items-center gap-2">
+                <h4 className="font-heading text-sm font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
                   <Utensils className="w-4 h-4 text-amber-700 dark:text-amber-400" />
                   <span>Special Delicacies & Feast (विशेष परिकार)</span>
                 </h4>
@@ -654,7 +640,7 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
                       key={idx}
                       className={`text-xs font-semibold px-2.5 py-1 rounded-lg border ${
                         isBright
-                          ? 'border-stone-200 bg-white text-stone-800'
+                          ? 'border-line bg-surface-1 text-stone-800'
                           : 'border-stone-700 bg-stone-800 text-stone-200'
                       }`}
                     >
@@ -664,11 +650,9 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
                 </div>
 
                 <div
-                  className={`pt-2.5 border-t ${
-                    isBright ? 'border-stone-200' : 'border-stone-800'
-                  }`}
+                  className={`pt-2.5 border-t border-line`}
                 >
-                  <span className="text-[10px] uppercase font-mono block text-stone-500 dark:text-stone-400">
+                  <span className="text-xs block text-stone-500 dark:text-stone-400">
                     Associated Dances
                   </span>
                   <div className="flex flex-wrap gap-1.5 mt-1">
@@ -677,7 +661,7 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
                         key={idx}
                         className={`text-xs px-2 py-0.5 rounded border ${
                           isBright
-                            ? 'bg-stone-100 border-stone-200 text-stone-800'
+                            ? 'bg-stone-100 border-line text-stone-800'
                             : 'bg-stone-800 border-stone-700 text-stone-200'
                         }`}
                       >
@@ -693,8 +677,8 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
             <div
               className={`p-4 rounded-xl border flex items-start gap-3 ${
                 isBright
-                  ? 'border-stone-200 bg-stone-50 text-stone-800'
-                  : 'border-stone-800 bg-stone-900/40 text-stone-200'
+                  ? 'border-line bg-surface-0 text-stone-800'
+                  : 'border-line bg-surface-1 text-stone-200'
               }`}
             >
               <Info className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
@@ -726,12 +710,10 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
         <div className="space-y-6">
           {/* Gender / Category Filter Tabs */}
           <div
-            className={`flex items-center gap-2 border-b pb-3 ${
-              isBright ? 'border-stone-200' : 'border-stone-800'
-            }`}
+            className="flex flex-wrap items-center gap-2 border-b pb-3 border-line"
           >
             <span
-              className={`text-xs font-mono uppercase mr-2 ${
+              className={`text-xs mr-2 ${
                 isBright ? 'text-stone-500' : 'text-stone-400'
               }`}
             >
@@ -741,7 +723,7 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
               <button
                 key={f.id}
                 onClick={() => setAttireFilter(f.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all min-h-[36px] ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all min-h-11 ${
                   attireFilter === f.id
                     ? 'bg-amber-50 text-stone-950 font-bold ring-1 ring-amber-400/60 dark:bg-amber-500/10 dark:text-white dark:ring-amber-400/30'
                     : isBright
@@ -755,18 +737,18 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
           </div>
 
           {/* Attire Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="reveal grid grid-cols-1 @lg:grid-cols-2 gap-4">
             {filteredAttire.map((item) => (
               <div
                 key={item.id}
                 className={`p-5 rounded-xl border space-y-3 transition-all ${
                   isBright
-                    ? 'bg-white/80 border-stone-200 hover:border-stone-300 text-stone-800 shadow-xs'
-                    : 'bg-stone-900/60 border-stone-800 hover:border-stone-700 text-stone-200 shadow-xs'
+                    ? 'bg-surface-1 border-line hover:border-line-strong text-stone-800 shadow-xs'
+                    : 'bg-surface-1 border-line hover:border-line-strong text-stone-200 shadow-xs'
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded border font-semibold border-stone-200 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
+                  <span className="text-xs px-2 py-0.5 rounded border font-semibold border-stone-200 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
                     {item.genderCategory}
                   </span>
                   <span className="text-xs font-bold font-devanagari text-stone-600 dark:text-stone-400">
@@ -792,12 +774,10 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
                 </div>
 
                 <div
-                  className={`space-y-1.5 pt-2 border-t text-xs ${
-                    isBright ? 'border-stone-200' : 'border-stone-800'
-                  }`}
+                  className={`space-y-1.5 pt-2 border-t text-xs border-line`}
                 >
                   <div>
-                    <span className="font-mono text-[10px] uppercase text-stone-500 dark:text-stone-400">
+                    <span className="text-xs text-stone-500 dark:text-stone-400">
                       Material:{' '}
                     </span>
                     <span className={isBright ? 'text-stone-700' : 'text-stone-300'}>
@@ -805,7 +785,7 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
                     </span>
                   </div>
                   <div>
-                    <span className="font-mono text-[10px] uppercase text-stone-500 dark:text-stone-400">
+                    <span className="text-xs text-stone-500 dark:text-stone-400">
                       Symbolism:{' '}
                     </span>
                     <span className={isBright ? 'text-stone-700' : 'text-stone-300'}>
@@ -824,23 +804,21 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
       {/* ========================================================================= */}
       {activeHeritageTab === 'instruments' && (
         <div className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="reveal grid grid-cols-1 gap-4">
             {INSTRUMENT_HERITAGE.map((inst) => (
               <div
                 key={inst.id}
                 className={`p-5 rounded-xl border space-y-4 ${
                   isBright
-                    ? 'bg-white/80 border-stone-200 text-stone-800 shadow-xs'
-                    : 'bg-stone-900/60 border-stone-800 text-stone-200 shadow-xs'
+                    ? 'bg-surface-1 border-line text-stone-800 shadow-xs'
+                    : 'bg-surface-1 border-line text-stone-200 shadow-xs'
                 }`}
               >
                 <div
-                  className={`flex items-center justify-between border-b pb-3 ${
-                    isBright ? 'border-stone-200' : 'border-stone-800'
-                  }`}
+                  className={`flex items-center justify-between border-b pb-3 border-line`}
                 >
                   <div>
-                    <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded border font-semibold border-stone-200 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
+                    <span className="text-xs px-2 py-0.5 rounded border font-semibold border-stone-200 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
                       {inst.type}
                     </span>
                     <h4
@@ -867,11 +845,11 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
                 <div
                   className={`p-3.5 rounded-xl border text-xs space-y-1 ${
                     isBright
-                      ? 'bg-stone-50 border-stone-200 text-stone-800'
-                      : 'bg-stone-900/40 border-stone-800 text-stone-300'
+                      ? 'bg-surface-0 border-line text-stone-800'
+                      : 'bg-surface-1 border-line text-stone-300'
                   }`}
                 >
-                  <span className="text-[10px] font-mono uppercase font-bold block text-stone-900 dark:text-stone-100">
+                  <span className="text-xs font-bold block text-stone-900 dark:text-stone-100">
                     Magar Cultural Connection:
                   </span>
                   <p className="text-stone-600 dark:text-stone-400">
@@ -908,22 +886,20 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
       {/* ========================================================================= */}
       {activeHeritageTab === 'culinary' && (
         <div className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="reveal grid grid-cols-1 gap-4">
             {CULINARY_HERITAGE.map((food) => (
               <div
                 key={food.id}
                 className={`p-5 rounded-xl border space-y-4 ${
                   isBright
-                    ? 'bg-white/80 border-stone-200 text-stone-800 shadow-xs'
-                    : 'bg-stone-900/60 border-stone-800 text-stone-200 shadow-xs'
+                    ? 'bg-surface-1 border-line text-stone-800 shadow-xs'
+                    : 'bg-surface-1 border-line text-stone-200 shadow-xs'
                 }`}
               >
                 <div
-                  className={`border-b pb-3 ${
-                    isBright ? 'border-stone-200' : 'border-stone-800'
-                  }`}
+                  className={`border-b pb-3 border-line`}
                 >
-                  <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded border font-semibold border-stone-200 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
+                  <span className="text-xs px-2 py-0.5 rounded border font-semibold border-stone-200 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
                     {food.festivalOccasion.split(',')[0]}
                   </span>
                   <h4
@@ -947,16 +923,16 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
                 </p>
 
                 <div className="space-y-1.5 text-xs">
-                  <span className="text-[10px] uppercase font-mono block font-bold text-stone-500 dark:text-stone-400">
+                  <span className="text-xs block font-bold text-stone-500 dark:text-stone-400">
                     Key Ingredients:
                   </span>
                   <div className="flex flex-wrap gap-1">
                     {food.ingredients.map((ing, idx) => (
                       <span
                         key={idx}
-                        className={`text-[11px] px-2 py-0.5 rounded border ${
+                        className={`text-xs px-2 py-0.5 rounded border ${
                           isBright
-                            ? 'bg-stone-100 border-stone-200 text-stone-700'
+                            ? 'bg-stone-100 border-line text-stone-700'
                             : 'bg-stone-800 border-stone-700 text-stone-300'
                         }`}
                       >
@@ -969,11 +945,11 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
                 <div
                   className={`p-3 rounded-xl border text-xs ${
                     isBright
-                      ? 'bg-stone-50 border-stone-200 text-stone-800'
-                      : 'bg-stone-900/40 border-stone-800 text-stone-300'
+                      ? 'bg-surface-0 border-line text-stone-800'
+                      : 'bg-surface-1 border-line text-stone-300'
                   }`}
                 >
-                  <span className="text-[10px] uppercase font-mono font-bold block text-stone-900 dark:text-stone-100">
+                  <span className="text-xs font-bold block text-stone-900 dark:text-stone-100">
                     Cultural Significance:
                   </span>
                   <p className="mt-0.5 text-stone-600 dark:text-stone-400">
@@ -992,7 +968,7 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
       {activeHeritageTab === 'manuscript' && (
         <div className="space-y-6">
           {/* Story Selector Tabs */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 @md:grid-cols-2 gap-3">
             {FOLKLORE_STORIES.map((story) => {
               const isSelected = story.id === selectedStory.id;
               return (
@@ -1008,22 +984,22 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
                         ? 'bg-white border-amber-600/80 shadow-md ring-1 ring-amber-600/20'
                         : 'bg-stone-900 border-amber-500/80 shadow-md ring-1 ring-amber-500/20'
                       : isBright
-                      ? 'bg-white/70 border-stone-200 hover:border-stone-300 hover:bg-stone-100/50 text-stone-800'
-                      : 'bg-stone-900/40 border-stone-800 hover:border-stone-700 hover:bg-stone-800/40 text-stone-200'
+                      ? 'bg-surface-1 border-line hover:border-line-strong hover:bg-stone-100/50 text-stone-800'
+                      : 'bg-surface-1 border-line hover:border-line-strong hover:bg-stone-800/40 text-stone-200'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1 mb-1">
-                    <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded border border-stone-200 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
+                    <span className="text-xs font-semibold uppercase px-2 py-0.5 rounded border border-stone-200 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
                       {story.type}
                     </span>
-                    <span className="text-[10px] font-mono opacity-80 text-stone-500 dark:text-stone-400">
+                    <span className="text-xs opacity-80 text-stone-500 dark:text-stone-400">
                       {story.dialect.toUpperCase()}
                     </span>
                   </div>
                   <div className="text-xs font-bold line-clamp-1 text-stone-900 dark:text-stone-100">
                     {story.title}
                   </div>
-                  <div className="text-[11px] line-clamp-1 mt-0.5 text-stone-500 dark:text-stone-400">
+                  <div className="text-xs line-clamp-1 mt-0.5 text-stone-500 dark:text-stone-400">
                     {story.originLocation}
                   </div>
                 </button>
@@ -1033,22 +1009,20 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
 
           {/* Manuscript Parchment Reader Box */}
           <div
-            className={`rounded-xl border p-5 md:p-6 space-y-5 ${
+            className={`reveal rounded-xl border p-5 sm:p-6 space-y-5 ${
               isBright
-                ? 'bg-white/80 border-stone-200 text-stone-900 shadow-xs'
-                : 'bg-stone-900/60 border-stone-800 text-stone-100 shadow-xs'
+                ? 'bg-surface-1 border-line text-stone-900 shadow-xs'
+                : 'bg-surface-1 border-line text-stone-100 shadow-xs'
             }`}
           >
             <div
-              className={`border-b pb-4 space-y-1 ${
-                isBright ? 'border-stone-200' : 'border-stone-800'
-              }`}
+              className={`border-b pb-4 space-y-1 border-line`}
             >
-              <span className="text-[11px] font-mono text-stone-500 dark:text-stone-400">
+              <span className="text-xs text-stone-500 dark:text-stone-400">
                 {selectedStory.historicalPeriod} · {selectedStory.originLocation}
               </span>
               <h3
-                className={`text-xl md:text-2xl font-heading font-black ${
+                className={`text-xl sm:text-2xl font-heading font-black ${
                   isBright ? 'text-stone-900' : 'text-stone-100'
                 }`}
               >
@@ -1060,10 +1034,10 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
             </div>
 
             <p
-              className={`text-xs md:text-sm italic leading-relaxed p-4 rounded-xl border ${
+              className={`text-sm italic leading-relaxed p-4 rounded-xl border ${
                 isBright
-                  ? 'bg-stone-50 border-stone-200 text-stone-700'
-                  : 'bg-stone-900/40 border-stone-800 text-stone-300'
+                  ? 'bg-surface-0 border-line text-stone-700'
+                  : 'bg-surface-1 border-line text-stone-300'
               }`}
             >
               "{selectedStory.summary}"
@@ -1071,7 +1045,7 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
 
             {/* Verses List */}
             <div className="space-y-3">
-              <div className="text-[11px] font-semibold uppercase tracking-wider font-mono text-stone-500 dark:text-stone-400">
+              <div className="text-xs font-semibold text-stone-500 dark:text-stone-400">
                 Inscribed Verses & Akkha Lipi Chants
               </div>
 
@@ -1087,36 +1061,32 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
                           ? 'bg-amber-50/70 border-amber-300 shadow-xs'
                           : 'bg-amber-950/20 border-amber-800/60 shadow-xs'
                         : isBright
-                        ? 'bg-white border-stone-200 hover:border-stone-300 hover:bg-stone-50/60'
-                        : 'bg-stone-900/40 border-stone-800 hover:border-stone-700'
+                        ? 'bg-surface-1 border-line hover:border-line-strong hover:bg-stone-50/60'
+                        : 'bg-surface-1 border-line hover:border-line-strong'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="space-y-2 flex-1">
                         {/* Akkha Lipi Scribe Rendering */}
-                        <div className="text-xl md:text-2xl font-heading font-akkha font-bold tracking-wide leading-relaxed text-amber-700 dark:text-amber-400">
+                        <div className="text-xl sm:text-2xl font-heading font-akkha font-bold tracking-wide leading-relaxed text-amber-700 dark:text-amber-400">
                           {verse.akkhaText}
                         </div>
 
                         {/* Transliteration & Devanagari */}
                         <div className="flex flex-wrap items-center gap-2 text-xs">
                           <span
-                            className={`font-devanagari font-semibold px-2 py-0.5 rounded border ${
-                              isBright
-                                ? 'bg-stone-100 text-stone-900 border-stone-200'
-                                : 'bg-stone-800 text-stone-100 border-stone-700'
-                            }`}
+                            className="font-devanagari font-semibold px-2 py-0.5 rounded border word-deva bg-surface-1 border-line"
                           >
                             {verse.devanagariText}
                           </span>
-                          <span className="font-mono text-[11px] text-stone-500 dark:text-stone-400">
+                          <span className="text-xs text-stone-500 dark:text-stone-400">
                             {verse.transliteration}
                           </span>
                         </div>
 
                         {/* English Meaning */}
                         <p
-                          className={`text-xs md:text-sm font-reading max-w-prose leading-relaxed ${
+                          className={`text-base font-story max-w-prose leading-relaxed ${
                             isBright ? 'text-stone-700' : 'text-stone-300'
                           }`}
                         >
@@ -1126,10 +1096,10 @@ export const CulturalManuscript: React.FC<CulturalManuscriptProps> = ({
                         {/* Shamanic / Ritual Footnote */}
                         {verse.shamanicNote && (
                           <div
-                            className={`flex items-center gap-2 text-[11px] px-3 py-1.5 rounded-lg border mt-1 ${
+                            className={`flex items-center gap-2 text-xs px-3 py-1.5 rounded-lg border mt-1 ${
                               isBright
-                                ? 'text-stone-800 bg-stone-50 border-stone-200'
-                                : 'text-stone-200 bg-stone-900/40 border-stone-800'
+                                ? 'text-stone-800 bg-surface-0 border-line'
+                                : 'text-stone-200 bg-surface-1 border-line'
                             }`}
                           >
                             <Info className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400 shrink-0" />

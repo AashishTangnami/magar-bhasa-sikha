@@ -35,7 +35,7 @@ export const AiGuruModal: React.FC<AiGuruModalProps> = ({ isOpen, onClose, activ
         </div>
 
         <div className="space-y-2">
-          <div className="text-[11px] font-mono uppercase tracking-wider text-amber-800 dark:text-amber-400 font-semibold">
+          <div className="text-xs text-amber-800 dark:text-amber-400 font-semibold">
             {formatUnboxedMetadata(['मगर गुरुमा', 'Coming Soon'])}
           </div>
           <h2 id="guruma-placeholder-title" className="text-lg font-heading font-black text-stone-900 dark:text-stone-100">
