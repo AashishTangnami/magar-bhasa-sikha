@@ -111,8 +111,8 @@ export const LESSONS: Lesson[] = [
   {
     id: 'lesson-3',
     title: 'Sacred Greetings & Etiquette (झोर्ले व शिष्टाचार)',
-    titleAkkha: '𑀛𑁄𑀭𑁆𑀮𑁂 𑀲𑁂𑀯𑀸',
-    subtitle: 'Express deep cultural respect across Dhut, Kham, and Kaike dialects',
+    titleAkkha: '𑀛𑁄𑀭𑁆𑀮𑁂',
+    subtitle: 'Greet, thank and ask after someone with respect',
     category: 'basics',
     level: 3,
     steps: [
@@ -123,27 +123,27 @@ export const LESSONS: Lesson[] = [
       },
       {
         type: 'quiz',
-        title: 'Dialect Greeting Identification',
-        instructions: 'How do speakers greet each other in the high alpine valleys of Rolpa (Kham)?',
+        title: 'The Magar Greeting',
+        instructions: 'You meet an elder on the village path. How do you greet them?',
         quizQuestion: {
-          prompt: 'What is a widely cherished respectful greeting in Magar Kham?',
+          prompt: 'Which of these is a respectful Magar greeting?',
           options: [
-            { text: 'सेवा (Sewa) / झोर्ले (Jhorle)', isCorrect: true },
+            { text: 'झोर्ले (Jhorle)', isCorrect: true },
             { text: 'Hola', isCorrect: false },
             { text: 'Bon Jour', isCorrect: false },
             { text: 'Good Morning', isCorrect: false },
           ],
-          explanation: 'In Kham, "सेवा" (Sewa) and "झोर्ले" (Jhorle) are spoken with high warmth and reverence.',
+          explanation: '"झोर्ले" (Jhorle) is the Magar greeting, spoken with warmth and reverence.',
         },
       },
       {
         type: 'match',
-        title: 'Match Greetings Across the Trio',
-        instructions: 'Pair each dialect with its traditional greeting expression.',
+        title: 'Match the Courtesies',
+        instructions: 'Pair each meaning with its Magar Dhut expression.',
         matchPairs: [
-          { left: 'Dhut (Gandaki Valleys)', right: 'झोर्ले (Jhorle) / धेरै झोर्ले', leftAkkha: '𑀛𑁄𑀭𑁆𑀮𑁂' },
-          { left: 'Kham (Rolpa / Rukum)', right: 'सेवा (Sewa) / भालो ले', leftAkkha: '𑀲𑁂𑀯𑀸' },
-          { left: 'Kaike (Dolpa)', right: 'तासी देलेक (Tashi Delek) / थुजि छे', leftAkkha: '𑀢𑀸𑀲𑀻' },
+          { left: 'Hello', right: 'झोर्ले (Jhorle)', leftAkkha: '𑀛𑁄𑀭𑁆𑀮𑁂' },
+          { left: 'Thank you', right: 'जिलउ (Jilau)', leftAkkha: '𑀚𑀺𑀮𑀉' },
+          { left: 'How are you?', right: 'नाको कुन्च ले? (Nāko kunchà le?)', leftAkkha: '𑀦𑀸𑀓𑁄 𑀓𑀼𑀦𑁆𑀘 𑀮𑁂' },
         ],
       },
     ],

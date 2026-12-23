@@ -41,7 +41,7 @@ describe('one word, one spelling', () => {
     expect(spotOfWord('wb-tiger')).toBeUndefined();
     expect(courtyardWord('wb-tiger')!.language).toBe('dhut');
     expect(greetingWord('dhut').roman).toBe('Jhorle');
-    expect(greetingWord('kaike').roman).toBe('Tashi Delek');
+    expect(greetingWord('kaike').roman).toBe('Jhorle');
   });
   it('spells Akkha from Devanagari', () => {
     expect(courtyardWord('wb-water')!.akkha).toBe('𑀟𑀻');
