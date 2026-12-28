@@ -32,6 +32,12 @@ interface WorldStageProps {
   insetTop?: number;
   insetBottom?: number;
   insetLeft?: number;
+  /** Garments that are taken off */
+  hidden?: readonly string[];
+  /** How far the person in focus is turned, in radians */
+  spin?: number;
+  /** Told whether the place is shown in 3D or as a drawing */
+  onMode?: (mode: 'loading' | 'world' | 'drawing') => void;
   className?: string;
 }
 
@@ -42,6 +48,7 @@ const canShowWorld = (): boolean => {
   return typeof WebGL2RenderingContext !== 'undefined';
 };
 
+const NONE: readonly string[] = [];
 const REDUCED = '(prefers-reduced-motion: reduce)';
 const EDGE = 30;
 
@@ -57,7 +64,8 @@ const SKY: Record<DayPart, string> = {
  * stage is on screen; the drawing stands in whenever 3D cannot run.
  */
 export const WorldStage: React.FC<WorldStageProps> = ({
-  set, part, label, fallbackScene, pins, focus = null, insetTop = 0, insetBottom = 0, insetLeft = 0, className = '',
+  set, part, label, fallbackScene, pins, focus = null, insetTop = 0, insetBottom = 0, insetLeft = 0,
+  hidden = NONE, spin = 0, onMode, className = '',
 }) => {
   const boxRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -66,8 +74,8 @@ export const WorldStage: React.FC<WorldStageProps> = ({
   /** Last known spot of every anchor, for pins that appear while the picture is still */
   const places = useRef(new Map<string, Float32Array>());
   const size = useRef({ width: 1, height: 1 });
-  const latest = useRef({ set, part, focus, insetTop, insetBottom, insetLeft });
-  latest.current = { set, part, focus, insetTop, insetBottom, insetLeft };
+  const latest = useRef({ set, part, focus, insetTop, insetBottom, insetLeft, hidden, spin });
+  latest.current = { set, part, focus, insetTop, insetBottom, insetLeft, hidden, spin };
 
   const [mode, setMode] = useState<'loading' | 'world' | 'drawing'>(() => (canShowWorld() ? 'loading' : 'drawing'));
   const [paused, setPaused] = useState(() => loadJSON(getBrowserStorage(), 'akkha_world', { paused: false }).paused);
@@ -136,6 +144,8 @@ export const WorldStage: React.FC<WorldStageProps> = ({
         stage.resize(width, height);
         stage.setInsets(now.insetTop, now.insetBottom, now.insetLeft);
         stage.setFocus(now.focus);
+        stage.setHidden(now.hidden);
+        stage.setSpin(now.spin);
         run();
         return stage.ready;
       })
@@ -162,6 +172,10 @@ export const WorldStage: React.FC<WorldStageProps> = ({
   useEffect(() => stageRef.current?.setPart(part), [part]);
   useEffect(() => stageRef.current?.setFocus(focus), [focus, set]);
   useEffect(() => stageRef.current?.setStill(still), [still]);
+  useEffect(() => stageRef.current?.setHidden(hidden), [hidden]);
+  // A new place to look also undoes any turning by hand
+  useEffect(() => stageRef.current?.setSpin(spin), [spin, focus]);
+  useEffect(() => onMode?.(mode), [mode, onMode]);
   useLayoutEffect(() => stageRef.current?.setInsets(insetTop, insetBottom, insetLeft), [insetTop, insetBottom, insetLeft]);
 
   const pinIds = pins.map((pin) => pin.id).join();

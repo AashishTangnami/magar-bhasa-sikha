@@ -1,4 +1,4 @@
-import { MeshWriter, blob, box, hip, lathe, place, quad, rand, rod, tri } from './mesh-writer';
+import { MeshWriter, blob, box, hip, lathe, mixHex, place, quad, rand, rod, tri } from './mesh-writer';
 
 /**
  * Things found in a Magar hill village, built from simple shapes. Everything is an illustration made
@@ -360,6 +360,8 @@ export interface PersonLook {
   readonly hair: number;
   readonly hat?: 'topi' | 'sirbandi' | 'wool' | null;
   readonly seated?: boolean;
+  /** Undressed for the wardrobe: no jewellery and no skirt, and a face that can be seen up close */
+  readonly plain?: boolean;
   readonly skin?: number;
   /** Where the hands are: [right hand, left hand] seen by the viewer as left and right */
   readonly hands: readonly [readonly [number, number, number], readonly [number, number, number]];
@@ -384,6 +386,13 @@ const dhakaPaint = (t: number, up: number): number => {
   return k === 0 ? C.gold : k === 2 ? C.navy : C.crimson;
 };
 
+/** One arm: shoulder, elbow, hand */
+export const armOf = (hands: PersonLook['hands'], k: number, drop = 0): [number, number, number][] => {
+  const s = k === 0 ? -1 : 1, h = hands[k];
+  const shoulder: [number, number, number] = [s * 0.155, 1.075 + drop, 0], hand: [number, number, number] = [h[0], h[1] + drop, h[2]];
+  return [shoulder, [(shoulder[0] + hand[0]) / 2 + s * 0.085, (shoulder[1] + hand[1]) / 2 - 0.055, (shoulder[2] + hand[2]) / 2 - 0.02], hand];
+};
+
 /** A clay figure about 1.55 units tall, facing +z, feet at the origin. */
 export function person(w: MeshWriter, look: PersonLook): void {
   const grain = w.grain;
@@ -397,7 +406,7 @@ export function person(w: MeshWriter, look: PersonLook): void {
     for (const s of [-1, 1]) blob(w, s * 0.24, 0.14, 0.24, 0.17, 0.12, 0.15, look.lower, 10, 6);
   } else if (woman) {
     for (const s of [-1, 1]) blob(w, s * 0.09, 0.035, 0.1, 0.065, 0.04, 0.11, skin, 8, 5);
-    lathe(
+    if (!look.plain) lathe(
       w, 0, 0.03, 0,
       [[0.27, 0], [0.31, 0.02], [0.305, 0.1], [0.265, 0.3], [0.215, 0.55], [0.17, 0.73]],
       (t, up) => (up < 0.1 ? C.gold : up < 0.2 ? (Math.floor(t * 28) % 2 ? C.crimson : C.gold) : Math.floor(t * 14) % 2 ? look.lower : look.lower + 0x060606),
@@ -419,7 +428,7 @@ export function person(w: MeshWriter, look: PersonLook): void {
     return look.main;
   };
   lathe(w, 0, 0.81 + drop, 0, TORSO, cross, 36, 0.84);
-  if (woman) {
+  if (woman && !look.plain) {
     ring(w, 0, 1.165 + drop, 0.012, 0.1, 0.018, C.crimson);
     ring(w, 0, 1.135 + drop, 0.03, 0.125, 0.014, C.gold);
   }
@@ -431,16 +440,27 @@ export function person(w: MeshWriter, look: PersonLook): void {
   if (look.hat !== 'wool') blob(w, 0, hy + 0.045, -0.042, 0.194, 0.18, 0.17, look.hair, 18, 12);
   for (const s of [-1, 1]) {
     blob(w, s * 0.062, hy - 0.012, 0.16, 0.0165, 0.021, 0.013, 0x1c1210, 7, 5);
-    blob(w, s * 0.105, hy - 0.062, 0.133, 0.03, 0.02, 0.014, woman ? 0xc2714f : 0xb06a45, 7, 5);
+    if (!look.plain) blob(w, s * 0.105, hy - 0.062, 0.133, 0.03, 0.02, 0.014, woman ? 0xc2714f : 0xb06a45, 7, 5);
     blob(w, s * 0.176, hy - 0.02, 0.0, 0.026, 0.04, 0.03, skin, 7, 5);
   }
   blob(w, 0, hy - 0.045, 0.172, 0.019, 0.023, 0.02, skin, 7, 5);
   // A small smile
-  for (let i = -2; i <= 2; i++) blob(w, i * 0.0125, hy - 0.093 + i * i * 0.0021, 0.1545 - i * i * 0.0012, 0.0085, 0.006, 0.006, 0x7a2f26, 5, 4);
+  if (!look.plain) for (let i = -2; i <= 2; i++) blob(w, i * 0.0125, hy - 0.093 + i * i * 0.0021, 0.1545 - i * i * 0.0012, 0.0085, 0.006, 0.006, 0x7a2f26, 5, 4);
   if (woman) {
     blob(w, 0, hy + 0.05, -0.225, 0.092, 0.092, 0.085, look.hair, 10, 7);
-    for (const s of [-1, 1]) place(w, s * 0.186, hy - 0.085, 0.004, { rx: Math.PI / 2, s: 1 }, () => ring(w, 0, 0, 0, 0.034, 0.011, C.gold));
-    blob(w, 0.03, hy - 0.058, 0.184, 0.009, 0.009, 0.007, C.gold, 5, 4);
+    if (!look.plain) for (const s of [-1, 1]) place(w, s * 0.186, hy - 0.085, 0.004, { rx: Math.PI / 2, s: 1 }, () => ring(w, 0, 0, 0, 0.034, 0.011, C.gold));
+    if (!look.plain) blob(w, 0.03, hy - 0.058, 0.184, 0.009, 0.009, 0.007, C.gold, 5, 4);
+  }
+  if (look.plain) for (const s of [-1, 1]) {
+    place(w, s * 0.1, hy - 0.06, 0.13, { ry: s * 0.62, rx: 0.29 }, () => blob(w, 0, 0, 0, 0.034, 0.025, 0.006, mixHex(skin, 0xc4513c, woman ? 0.28 : 0.16), 14, 8));
+    // Half of a smile
+    for (let i = 0; i < 4; i++) {
+      const x = i * 0.011, next = x + 0.011, y = (v: number) => hy - 0.096 + v * v * 7.5, z = (v: number) => 0.155 - v * v * 5;
+      rod(w, [s * x, y(x), z(x)], [s * next, y(next), z(next)], 0.0058 - i * 0.0009, 0.0049 - i * 0.0009, woman ? 0x9c2f30 : 0x74352a, 7);
+    }
+    blob(w, s * 0.062 + 0.006, hy - 0.004, 0.1725, 0.005, 0.006, 0.003, 0xffffff, 6, 4);
+    rod(w, [s * 0.038, hy + 0.042, 0.164], [s * 0.066, hy + 0.046, 0.158], 0.0042, 0.0052, look.hair, 5);
+    rod(w, [s * 0.066, hy + 0.046, 0.158], [s * 0.096, hy + 0.036, 0.147], 0.0052, 0.002, look.hair, 5);
   }
   if (look.hat === 'topi') {
     place(w, 0, hy + 0.1, -0.02, { rz: -0.1 }, () => lathe(w, 0, 0, 0, [[0.184, 0], [0.188, 0.06], [0.165, 0.17], [0.09, 0.2], [0, 0.205]], dhakaPaint, 24));
@@ -454,23 +474,19 @@ export function person(w: MeshWriter, look: PersonLook): void {
     blob(w, 0, hy + 0.2, 0.05, 0.05, 0.026, 0.05, C.gold, 8, 5);
   }
 
-  // Arms: shoulder → elbow → hand
   for (let k = 0; k < 2; k++) {
-    const s = k === 0 ? -1 : 1;
-    const h = look.hands[k];
-    const shoulder: [number, number, number] = [s * 0.155, 1.075 + drop, 0];
-    const hand: [number, number, number] = [h[0], h[1] + drop, h[2]];
-    const elbow: [number, number, number] = [
-      (shoulder[0] + hand[0]) / 2 + s * 0.085,
-      (shoulder[1] + hand[1]) / 2 - 0.055,
-      (shoulder[2] + hand[2]) / 2 - 0.02,
-    ];
+    const [shoulder, elbow, hand] = armOf(look.hands, k, drop);
     blob(w, ...shoulder, 0.062, 0.062, 0.062, look.main, 9, 6);
     rod(w, shoulder, elbow, 0.058, 0.05, look.main, 9);
     blob(w, ...elbow, 0.05, 0.05, 0.05, look.main, 8, 6);
     rod(w, elbow, hand, 0.047, 0.034, woman ? look.main : skin, 9);
-    if (woman) blob(w, hand[0] + (elbow[0] - hand[0]) * 0.16, hand[1] + (elbow[1] - hand[1]) * 0.16, hand[2] + (elbow[2] - hand[2]) * 0.16, 0.042, 0.042, 0.042, C.gold, 8, 5);
+    if (woman && !look.plain) blob(w, hand[0] + (elbow[0] - hand[0]) * 0.16, hand[1] + (elbow[1] - hand[1]) * 0.16, hand[2] + (elbow[2] - hand[2]) * 0.16, 0.042, 0.042, 0.042, C.gold, 8, 5);
     blob(w, ...hand, 0.043, 0.043, 0.043, skin, 9, 6);
+    if (look.plain) {
+      const s = k === 0 ? -1 : 1, near = (t: number): [number, number, number] => [elbow[0] + (hand[0] - elbow[0]) * t, elbow[1] + (hand[1] - elbow[1]) * t, elbow[2] + (hand[2] - elbow[2]) * t];
+      blob(w, hand[0] - s * 0.026, hand[1] + 0.004, hand[2] + 0.03, 0.015, 0.024, 0.017, skin, 9, 6);
+      if (!woman) rod(w, near(-0.05), near(0.3), 0.056, 0.055, look.main, 14);
+    }
   }
   w.grain = grain;
 }

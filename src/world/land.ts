@@ -1,4 +1,4 @@
-import { MeshWriter, blob, lathe, place, quad, rand, rod, terrain } from './mesh-writer';
+import { MeshWriter, blob, lathe, mixHex, place, quad, rand, rod, terrain } from './mesh-writer';
 import { C, bush, pine, range } from './props';
 
 /** The hills around every place: one smooth height function, with terraced fields cut along its contours. */
@@ -17,6 +17,8 @@ export interface LandPlan {
   /** Height of the ground the place itself stands on */
   readonly shoulder: (x: number, z: number) => number;
   readonly path?: readonly Spot[];
+  /** Tufts, shrubs and flowers on the slope in front */
+  readonly tufts?: number;
   /** Slopes kept free of trees */
   readonly open?: (x: number, z: number) => boolean;
 }
@@ -33,10 +35,6 @@ const hash = (x: number, z: number): number => {
 export const noise = (x: number, z: number): number => {
   const i = Math.floor(x), j = Math.floor(z), u = ease(0, 1, x - i), v = ease(0, 1, z - j);
   return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v;
-};
-export const mixHex = (a: number, b: number, t: number): number => {
-  const f = (s: number) => Math.round(((a >> s) & 255) + (((b >> s) & 255) - ((a >> s) & 255)) * t);
-  return (f(16) << 16) | (f(8) << 8) | f(0);
 };
 
 /** Distance from (x, z) to a line of points */
@@ -173,7 +171,7 @@ const roundTree = (w: MeshWriter, i: number, far: boolean): void => {
 
 /** Draws the land and returns the height of the ground anywhere on it. */
 export function drawLand(w: MeshWriter, water: MeshWriter, land: Land, plan: LandPlan): (x: number, z: number) => number {
-  const { hills, pads, fields, shoulder, path = [], open } = plan;
+  const { hills, pads, fields, shoulder, path = [], open, tufts = 420 } = plan;
   const [grass, deep, dry, wood] = GREENS[land];
   const earth = land === 'tichurong' ? 0xc4a37c : land === 'highland' ? 0xbd976b : 0xcaa072;
   const river = bend(RIVER, 5);
@@ -244,7 +242,7 @@ export function drawLand(w: MeshWriter, water: MeshWriter, land: Land, plan: Lan
     });
   }
   // Grass, shrubs and flowers on the slope in front
-  for (let i = 0; i < 420; i++) {
+  for (let i = 0; i < tufts; i++) {
     const x = (rand(w) - 0.5) * 26, z = -9 + rand(w) * 17, t = rand(w);
     if (!clear(x, z, 1.13)) continue;
     const y = height(x, z);

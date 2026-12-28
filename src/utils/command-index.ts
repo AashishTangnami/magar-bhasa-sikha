@@ -21,7 +21,7 @@ const MODULE_KEYWORDS: Partial<Record<NavTabId, string>> = {
   keyboard: 'virtual keyboard type unicode akkha',
   library: 'heritage dances folklore history festivals manuscripts music food',
   clans: 'clans demography thar population provinces',
-  wardrobe: 'avatar wardrobe attire clothing jewellery mundri',
+  wardrobe: 'wardrobe attire dress clothing jewellery mundri',
   references: 'references sources bibliography citations archives',
 };
 

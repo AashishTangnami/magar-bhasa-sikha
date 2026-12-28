@@ -1,23 +1,24 @@
-import { MeshData, MeshWriter, blob, box, createWriter, finishWriter, lathe, place, quad, rand, rod, terrain } from './mesh-writer';
-import { GREENS, Hill, Land, Spot, bend, drawLand, ease, gapTo, mixHex, noise, stream } from './land';
+import { MeshData, MeshWriter, blob, box, createWriter, finishWriter, lathe, mixHex, place, quad, rand, rod, terrain } from './mesh-writer';
+import { GREENS, Hill, Land, Spot, bend, drawLand, ease, gapTo, noise, stream } from './land';
+import { HERS, HER_SKIN, HIS, HIS_SKIN, Piece, eyelids, plainMan, plainWoman } from './attire';
 import {
   C, PersonLook, bush, clothPole, dhara, dog, doko, drystone, farHouse, flatHouse, gagri, goat, gurans, haystack, hearth,
   hen, hillHouse, kettleTripod, leafPlate, madal, marigolds, person, pine, sheep, straw, golGhar,
 } from './props';
 
-/** Every place the 3D world can show: three homes, the four learning scenes, and the village that holds them. */
+/** Every place the 3D world can show: three homes, the four learning scenes, the village that holds them, and two people to dress. */
 export type SetId =
   | 'home-dhut' | 'home-kham' | 'home-kaike'
   | 'scene-morning' | 'scene-maghe' | 'scene-sorathi' | 'scene-bazaar'
-  | 'village';
+  | 'village' | 'attire';
 
 export const SET_IDS: readonly SetId[] = [
-  'home-dhut', 'home-kham', 'home-kaike', 'scene-morning', 'scene-maghe', 'scene-sorathi', 'scene-bazaar', 'village',
+  'home-dhut', 'home-kham', 'home-kaike', 'scene-morning', 'scene-maghe', 'scene-sorathi', 'scene-bazaar', 'village', 'attire',
 ];
 
 export const isSetId = (value: string): value is SetId => (SET_IDS as readonly string[]).includes(value);
 
-export type Motion = 'breathe' | 'dance' | 'drum' | 'wag' | 'wind' | 'peck' | 'still';
+export type Motion = 'breathe' | 'dance' | 'drum' | 'wag' | 'wind' | 'peck' | 'still' | 'model' | 'blink';
 export type Vec3 = readonly [number, number, number];
 
 export interface Actor {
@@ -26,6 +27,8 @@ export interface Actor {
   readonly turn: number;
   readonly motion: Motion;
   readonly phase: number;
+  /** Something that can be taken away and put back: a garment */
+  readonly id?: string;
 }
 
 export interface View { readonly target: Vec3; readonly width: number; readonly height: number; readonly tilt: number; readonly turn: number }
@@ -50,6 +53,10 @@ export interface WorldSet {
   readonly view: View;
   /** Another view for upright screens, where one is needed */
   readonly tall?: View;
+  /** Anchors looked at exactly, and how close: share of the full distance */
+  readonly near?: Readonly<Record<string, number>>;
+  /** Where fine shadows are needed, and how far they reach as a share of the usual */
+  readonly shadow?: { readonly at: Vec3; readonly reach: number };
 }
 
 /* ------------------------------------------------------------------ */
@@ -122,13 +129,14 @@ const FAR_HILLS: readonly Hill[] = [
 ];
 
 /** Ground, valley and far mountains. The courtyard is swept earth at y = 0 on the shoulder of a hill. */
-const lay = (b: Build, land: Land): void => {
+const lay = (b: Build, land: Land, tufts?: number): void => {
   const w = b.solid;
   const tall = land === 'gandaki' ? 1 : 1.18;
   const height = drawLand(w, b.water, land, {
     hills: FAR_HILLS.map(([x, z, rx, rz, h, p]): Hill => [x, z, rx, rz, h * tall, p]),
     pads: [[0, -0.4, 8.4, 5.5, 0]],
     fields: [[0, 0.75, 0.95, -4.4, -0.6], [1, -0.75, 1.05, -4.4, 2.4], [2, 0.2, 0.9, -4.2, 1.2]],
+    tufts,
     shoulder: (x, z) => -5.3 + 5.1 * (1 - ease(0.55, 2.3, Math.hypot(x / 13, (z - 1.2) / 9.5))),
     // The greeting is written over the left of the sky on wide screens
     open: (x, z) => x < -0.38 * (16 - z),
@@ -457,6 +465,50 @@ const village = (): WorldSet => {
     { target: [0.1, 1.0, -3.6], width: 15.8, height: 13, tilt: 0.6, turn: 0 });
 };
 
+/** A woman and a man in the courtyard. Every garment is an actor of its own, moving with the person who wears it. */
+const attire = (): WorldSet => {
+  const b = start(61);
+  lay(b, 'gandaki', 130);
+  const w = b.solid;
+  place(w, -2.7, 0, -2.6, { ry: 0.32, s: 0.92 }, () => place(b.glow, -2.7, 0, -2.6, { ry: 0.32, s: 0.92 }, () => golGhar(w, b.glow, 48)));
+  b.shades.push([-2.65, 0.01, -2.1, 3.1, 2.5, 0.45]);
+  put(b, 2.7, 0, -1.7, 0.4, 1.15, (m) => gurans(m, true), 0.9);
+  put(b, 4.9, 0, -2.4, 0, 0.95, haystack, 0.8);
+  for (const [x, z] of [[-1.75, 0.6], [-2.1, 0.95], [2.0, 0.7]]) put(b, x, 0, z, 0, 1, marigolds, 0.22);
+  put(b, 1.35, 0, -0.5, 0.3, 1, doko, 0.32);
+
+  const near: Record<string, number> = {};
+  const stand = (who: string, x: number, turn: number, base: (m: MeshWriter) => void, skin: number, pieces: readonly Piece[]): void => {
+    const at: Vec3 = [x, 0, 2.2], s = 1.15, phase = x;
+    const wear = (draw: (m: MeshWriter) => void, motion: Motion, id?: string): void => {
+      const m = createWriter(8192, 71 + b.actors.length * 17);
+      m.detail = b.detail;
+      place(m, 0, 0, 0, { s }, () => draw(m));
+      b.actors.push({ mesh: finishWriter(m), at, turn, motion, phase, id });
+    };
+    wear(base, 'model');
+    wear(eyelids(skin), 'blink');
+    for (const piece of pieces) {
+      wear(piece.draw, 'model', piece.id);
+      const [px, py, pz] = piece.look;
+      b.anchors[piece.id] = [x + (px * Math.cos(turn) + pz * Math.sin(turn)) * s, py * s, at[2] + (pz * Math.cos(turn) - px * Math.sin(turn)) * s];
+      near[piece.id] = piece.near;
+    }
+    // A little towards the other, who stands at the edge of the picture
+    b.anchors[who] = [x - Math.sign(x) * 0.15, 0.97, at[2]];
+    near[who] = 1;
+    b.shades.push([x, 0.012, at[2], 0.55, 0.46, 0.5]);
+  };
+  stand('woman', -0.65, 0.12, plainWoman, HER_SKIN, HERS);
+  stand('man', 0.65, -0.12, plainMan, HIS_SKIN, HIS);
+
+  return {
+    ...finish(b, 'attire', SUN, { target: [0, 0.97, 2.2], width: 1.5, height: 2.25, tilt: 0.06, turn: 0 }),
+    near,
+    shadow: { at: [0, 0.8, 2.2], reach: 0.27 },
+  };
+};
+
 export function buildSet(id: SetId): WorldSet {
   switch (id) {
     case 'home-dhut':
@@ -474,5 +526,7 @@ export function buildSet(id: SetId): WorldSet {
       return bazaar();
     case 'village':
       return village();
+    case 'attire':
+      return attire();
   }
 }

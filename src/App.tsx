@@ -87,22 +87,7 @@ function AppContent() {
   // only each item's saved equip flag is restored, so stale or junk entries are ignored.
   const [avatarItems, setAvatarItems] = useState<AvatarItem[]>(() => {
     const storage = getBrowserStorage();
-    const savedEquip = loadJSON<Record<string, unknown>>(storage, 'akkha_avatar_equipped', {});
-    if (Object.keys(savedEquip).length === 0) {
-      // One-time migration from the legacy full-item array key
-      try {
-        const legacy: unknown = JSON.parse(storage?.getItem('akkha_avatar_items') ?? 'null');
-        if (Array.isArray(legacy)) {
-          for (const entry of legacy) {
-            if (entry && typeof entry.id === 'string' && typeof entry.isEquipped === 'boolean') {
-              savedEquip[entry.id] = entry.isEquipped;
-            }
-          }
-        }
-      } catch {
-        // ignore malformed legacy data
-      }
-    }
+    const savedEquip = loadJSON<Record<string, unknown>>(storage, 'akkha_attire', {});
     return AVATAR_ITEMS.map((item) => ({
       ...item,
       isEquipped: typeof savedEquip[item.id] === 'boolean' ? (savedEquip[item.id] as boolean) : item.isEquipped,
@@ -194,7 +179,7 @@ function AppContent() {
     for (let i = 0; i < avatarItems.length; i++) {
       equipped[avatarItems[i].id] = Boolean(avatarItems[i].isEquipped);
     }
-    saveJSON(getBrowserStorage(), 'akkha_avatar_equipped', equipped);
+    saveJSON(getBrowserStorage(), 'akkha_attire', equipped);
   }, [avatarItems]);
 
   // Handlers
@@ -349,7 +334,7 @@ function AppContent() {
                 />
               )}
 
-              {currentTab === 'library' && <CulturalManuscript />}
+              {currentTab === 'library' && <CulturalManuscript onSelectTab={navigate} />}
 
               {currentTab === 'keyboard' && <VirtualKeyboard />}
 

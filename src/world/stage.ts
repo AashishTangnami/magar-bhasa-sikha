@@ -35,6 +35,10 @@ export interface Stage {
   /** Turn the view; `amount` in radians */
   turn: (amount: number) => void;
   lean: (x: number, y: number) => void;
+  /** Garments that are taken off */
+  setHidden: (ids: readonly string[]) => void;
+  /** Turns the person in focus: 0 faces us */
+  setSpin: (radians: number) => void;
   dispose: () => void;
 }
 
@@ -99,9 +103,12 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   const air = new HemisphereLight(0xffffff, 0xffffff, 1);
   scene.add(sun, sun.target, air);
 
-  /** Shadows reach as far as the place is wide */
-  const spreadShadow = (width: number) => {
-    const k = Math.max(1, width / 13);
+  /** Shadows reach as far as the place is wide, or only as far as the set asks */
+  const spreadShadow = (set: WorldSet) => {
+    const k = set.shadow?.reach ?? Math.max(1, set.view.width / 13);
+    const [x, y, z] = set.shadow?.at ?? [0, 0, 0];
+    sun.target.position.set(x, y, z);
+    sun.shadow.normalBias = 0.03 * Math.min(1, k);
     shadowCamera.left = -9 * k;
     shadowCamera.right = 9 * k;
     shadowCamera.top = 8 * k;
@@ -185,6 +192,11 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   let actors: Mesh[] = [];
   let flames: Mesh[] = [];
   let anchorIds: string[] = [];
+  /** For each actor: how far on it is (1 is worn) and how far it has been turned */
+  let worn = new Float32Array(0);
+  let spun = new Float32Array(0);
+  let takenOff: ReadonlySet<string> = new Set();
+  let wantSpin = 0;
 
   const clear = () => {
     scene.remove(group);
@@ -233,6 +245,10 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       return mesh;
     });
 
+    worn = new Float32Array(actors.length);
+    spun = new Float32Array(actors.length);
+    world.actors.forEach((a, i) => (worn[i] = a.id && takenOff.has(a.id) ? 0 : 1));
+
     flames = [];
     for (const [x, y, z, s] of world.fires) {
       for (let i = 0; i < 5; i++) {
@@ -255,7 +271,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     disc.position.set(world.luminary.at[0], world.luminary.at[1], world.luminary.at[2]);
     disc.scale.setScalar(world.luminary.size);
     anchorIds = Object.keys(world.anchors);
-    spreadShadow(world.view.width);
+    spreadShadow(world);
     scene.add(group);
     renderer.shadowMap.needsUpdate = true;
   };
@@ -278,7 +294,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     fog.color.setRGB(light[L_FOG], light[L_FOG + 1], light[L_FOG + 2]);
     sun.color.setRGB(light[L_SUN], light[L_SUN + 1], light[L_SUN + 2]);
     sun.intensity = light[L_SUN_POWER];
-    sun.position.set(light[L_SUN_X], light[L_SUN_Y], light[L_SUN_Z]).multiplyScalar(2);
+    sun.position.set(light[L_SUN_X], light[L_SUN_Y], light[L_SUN_Z]).multiplyScalar(2).add(sun.target.position);
     air.color.setRGB(light[L_AIR], light[L_AIR + 1], light[L_AIR + 2]);
     air.groundColor.setRGB(light[L_EARTH], light[L_EARTH + 1], light[L_EARTH + 2]);
     air.intensity = light[L_AIR_POWER];
@@ -333,9 +349,10 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     const anchor = focus ? set.anchors[focus] : undefined;
     // Far things (sun, ridge, river) are looked at from where we stand; near things are approached
     if (anchor && anchor[2] > -8) {
+      const near = set.near?.[focus!];
       // Pins sit above heads and beside feet; look at the body, not the pin
-      wantLook.set(anchor[0], anchor[1] * 0.55 + 0.45, anchor[2]);
-      wantClose = 1;
+      wantLook.set(anchor[0], near === undefined ? anchor[1] * 0.55 + 0.45 : anchor[1], anchor[2]);
+      wantClose = near === undefined ? 1 : (1 - near) / 0.42;
     }
     look.lerp(wantLook, blend);
     close += (wantClose - close) * blend;
@@ -369,10 +386,40 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   const matrix = new Matrix4();
   const hidden = new Matrix4().makeScale(0, 0, 0);
 
+  /** Puts garments on, takes them off and turns the person in focus; true while something is still moving */
+  const dress = (world: WorldSet, dt: number): boolean => {
+    if (!world.near) return false;
+    const step = still ? 1 : dt / 0.5, blend = still ? 1 : 1 - Math.exp(-dt * 5);
+    let moving = false;
+    for (let i = 0; i < actors.length; i++) {
+      const a = world.actors[i];
+      const want = a.id && takenOff.has(a.id) ? 0 : 1;
+      if (worn[i] !== want) {
+        worn[i] = want > worn[i] ? Math.min(1, worn[i] + step) : Math.max(0, worn[i] - step);
+        moving = true;
+      }
+      const left = (Math.abs(a.at[0] - wantLook.x) < 0.5 ? wantSpin : 0) - spun[i];
+      if (left !== 0) {
+        spun[i] = Math.abs(left) < 0.002 ? spun[i] + left : spun[i] + left * blend;
+        moving = true;
+      }
+    }
+    if (moving) renderer.shadowMap.needsUpdate = true;
+    return moving;
+  };
+
   const animate = (world: WorldSet, t: number) => {
     for (let i = 0; i < actors.length; i++) {
       const a = world.actors[i], m = actors[i], p = t + a.phase * 2;
-      if (a.motion === 'breathe') {
+      if (a.motion === 'model' || a.motion === 'blink') {
+        // Weight shifts slowly from foot to foot; cloth settles from above
+        const off = (1 - worn[i]) ** 2;
+        m.visible = a.motion === 'blink' ? !still && (p + 1) % 4.3 < 0.13 : worn[i] > 0.01;
+        m.position.y = a.at[1] + off * 0.42;
+        m.scale.set(1 + off * 0.3, 1 + Math.sin(p * 1.6) * 0.005, 1 + off * 0.3);
+        m.rotation.y = a.turn + spun[i] + Math.sin(p * 0.42) * 0.07;
+        m.rotation.z = Math.sin(p * 0.63) * 0.012;
+      } else if (a.motion === 'breathe') {
         m.scale.y = 1 + Math.sin(p * 1.6) * 0.008;
         m.rotation.y = a.turn + Math.sin(p * 0.45) * 0.055;
         m.rotation.z = Math.sin(p * 0.7) * 0.01;
@@ -468,7 +515,8 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       applyLight();
     }
     const fresh = !framed; // aim() jumps straight there after a resize or a new place
-    const moving = aim(world, still ? 1 : 1 - Math.exp(-dt * 4.2)) > 0.004 || fresh;
+    const going = aim(world, still ? 1 : 1 - Math.exp(-dt * 4.2)) > 0.004 || fresh;
+    const moving = dress(world, dt) || going;
     animate(world, clock);
     renderer.render(scene, camera);
     // Pins only move when the camera does
@@ -591,7 +639,9 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       request();
     },
     turn: (amount) => {
-      wantTurn = Math.max(-MAX_TURN, Math.min(MAX_TURN, wantTurn + amount));
+      // Among garments, dragging turns the person; elsewhere it turns our view
+      if (world?.near) wantSpin -= amount * 2.2;
+      else wantTurn = Math.max(-MAX_TURN, Math.min(MAX_TURN, wantTurn + amount));
       busy = true;
       request();
     },
@@ -599,6 +649,17 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
       leanX = x;
       leanY = y;
       busy = true;
+    },
+    setHidden: (ids) => {
+      takenOff = new Set(ids);
+      busy = true;
+      request();
+    },
+    setSpin: (radians) => {
+      // The nearest full turn, so nobody whirls round to get back
+      wantSpin = radians + Math.round((wantSpin - radians) / (Math.PI * 2)) * Math.PI * 2;
+      busy = true;
+      request();
     },
     dispose: () => {
       renderer.setAnimationLoop(null);

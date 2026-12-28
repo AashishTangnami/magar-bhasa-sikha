@@ -122,7 +122,9 @@ export interface AvatarItem {
   nepaliName: string;
   category: 'earring' | 'nose' | 'head' | 'wrap' | 'cholo' | 'vest' | 'beads';
   description: string;
-  svgElement: string;
+  wearer: 'woman' | 'man';
+  /** The same piece in the heritage archive, for its material and use */
+  heritageId?: string;
   isEquipped?: boolean;
 }
 
