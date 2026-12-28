@@ -4,6 +4,7 @@ export const CONVERSATION_SCENARIOS: ConversationScenario[] = [
   {
     id: 'morning_hearth_greeting',
     dayNumber: 1,
+    shortTitle: 'Hearth',
     title: 'Morning Greetings at the Hearth',
     nepaliTitle: 'चिया, आगन र बिहानी भलाकुसारी',
     location: 'Palpa / Ghandruk Village Hearth',
@@ -185,6 +186,7 @@ export const CONVERSATION_SCENARIOS: ConversationScenario[] = [
   {
     id: 'village_haat_bazaar',
     dayNumber: 2,
+    shortTitle: 'Bazaar',
     title: 'At the Village Haat Bazaar',
     nepaliTitle: 'हाटबजार, किनमेल र मूल्य',
     location: 'Rolpa / Sulichaur Mountain Fair',
@@ -282,6 +284,7 @@ export const CONVERSATION_SCENARIOS: ConversationScenario[] = [
   {
     id: 'trail_deurali_inquiry',
     dayNumber: 3,
+    shortTitle: 'Trail',
     title: 'Highland Trail Directions at Deurali',
     nepaliTitle: 'देउराली, बाटोघाटो र उकाली-ओराली',
     location: 'Jaljala High Ridge / Rolpa Trail',

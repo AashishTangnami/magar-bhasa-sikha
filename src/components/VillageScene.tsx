@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Amphora,
+  ArrowLeft,
   ArrowRight,
   Check,
   Coins,
@@ -15,7 +16,7 @@ import {
   Droplets,
   Flame,
   House,
-  Lock,
+  PenLine,
   Moon,
   Mountain,
   RotateCcw,
@@ -26,7 +27,6 @@ import {
   X,
 } from 'lucide-react';
 import { DialectId } from '../types';
-import { NavTabId } from '../types/navbar';
 import { SCENES, UPCOMING_SCENES, LearningScene, SceneHotspot, SceneExercise } from '../data/scenes';
 import { CONVERSATION_SCENARIOS } from '../data/conversationsData';
 import { ATTIRE_HERITAGE, DANCE_HERITAGE, FESTIVAL_HERITAGE } from '../data/heritageData';
@@ -39,7 +39,7 @@ import {
   exchangeReplyText,
   exerciseAnswer,
   fillWord,
-  isSceneUnlocked,
+  nextSceneIndex,
   firstRoman,
   foundCount,
   markFound,
@@ -47,7 +47,7 @@ import {
 } from '../utils/scene-engine';
 import { devaToAkkha } from '../utils/akkha-script';
 import { SCENE_POSTERS } from '../constants/scenePosters';
-import type { DayPart } from '../world/daylight';
+import { DayPart, dayPartAt } from '../world/daylight';
 import type { SetId } from '../world/sets';
 import { shortDialectName } from './AppShell';
 import { StagePin, WorldStage } from './WorldStage';
@@ -163,10 +163,11 @@ const SceneRunner: React.FC<{
   onComplete: (sceneId: string) => void;
   onMeetWord: (key: string) => void;
   onAnswerWord: (key: string, correct: boolean) => void;
-  onNavigate: (tab: NavTabId) => void;
+  /** Back to the village */
+  onLeave: () => void;
   /** Offered on the keepsake when another scene follows */
   nextScene?: { title: string; open: () => void };
-}> = ({ scene, activeDialect, isCompleted, onComplete, onMeetWord, onAnswerWord, onNavigate, nextScene }) => {
+}> = ({ scene, activeDialect, isCompleted, onComplete, onMeetWord, onAnswerWord, onLeave, nextScene }) => {
   const staging = STAGING[scene.id];
   const scenario = scene.conversationId
     ? CONVERSATION_SCENARIOS.find((s) => s.id === scene.conversationId)
@@ -712,13 +713,12 @@ const SceneRunner: React.FC<{
         )}
         <button
           type="button"
-          onClick={() => onNavigate('home')}
+          onClick={onLeave}
           className={`w-full min-h-12 inline-flex items-center justify-center gap-2 rounded-2xl font-semibold text-base transition-colors ${
             nextScene ? 'border border-line-strong text-ink hover:bg-ink/5' : 'bg-accent text-on-accent hover:bg-accent-strong'
           }`}
         >
-          Back to the courtyard
-          <ArrowRight className="w-5 h-5" aria-hidden="true" />
+          Back to the village
         </button>
         <button
           type="button"
@@ -791,7 +791,73 @@ const SceneRunner: React.FC<{
   );
 };
 
-/** Learn → Scenes: a strip of scenes (unlocked in order) and the chosen scene. */
+/** Short names written under the pins, and where they sit on the still used without 3D (in %) */
+const IN_VILLAGE: Record<string, { name: string; x: number; y: number }> = {
+  'scene-morning': { name: 'Morning', x: 29, y: 47 },
+  'scene-maghe': { name: 'Maghe feast', x: 35, y: 24 },
+  'scene-sorathi': { name: 'Sorathi night', x: 71, y: 28 },
+  'scene-bazaar': { name: 'Bazaar', x: 76, y: 46 },
+};
+
+/** The village seen from above. Every scene is a place in it, and the same scenes are listed underneath. */
+const VillageMap: React.FC<{ completedSceneIds: readonly string[]; onOpen: (index: number) => void }> = ({ completedSceneIds, onOpen }) => {
+  const [part] = useState(() => dayPartAt(new Date().getHours()));
+  const beckons = currentSceneIndex(completedSceneIds);
+  const pins: StagePin[] = SCENES.map((s, i) => {
+    const done = completedSceneIds.includes(s.id);
+    return {
+      id: s.id,
+      label: `Go to ${s.title}${done ? ' (done)' : ''}`,
+      caption: IN_VILLAGE[s.id].name,
+      state: i === beckons && !done ? 'new' : 'met',
+      x: IN_VILLAGE[s.id].x,
+      y: IN_VILLAGE[s.id].y,
+      onSelect: () => onOpen(i),
+    };
+  });
+  return (
+    <div className="space-y-5">
+      <header>
+        <h2 className="font-heading font-semibold text-[2rem] leading-[1.1] text-ink">The village</h2>
+        <p className="mt-1.5 text-base text-ink-muted">Where would you like to go?</p>
+      </header>
+      <div className="-mx-4 sm:mx-0">
+        <WorldStage
+          set="village"
+          part={part}
+          label="A Magar hill village: a round house, a festival feast, a Sorathi dancer by the fire and a bazaar, joined by a stone path."
+          fallbackScene="village"
+          pins={pins}
+          insetTop={8}
+          insetBottom={8}
+          className="relative aspect-[4/5] sm:aspect-[16/11] sm:rounded-[1.75rem] sm:border border-line shadow-card"
+        />
+      </div>
+      <nav aria-label="Scenes">
+        <ul className="grid gap-2.5 sm:grid-cols-2">
+          {SCENES.map((s, i) => (
+            <li key={s.id}>
+              <button
+                type="button"
+                onClick={() => onOpen(i)}
+                className="w-full min-h-16 flex items-center gap-3 rounded-2xl border border-line bg-surface-1 p-2 pr-3 text-left hover:border-line-strong transition-colors"
+              >
+                <img src={SCENE_POSTERS[s.id]} alt="" width={80} height={56} className="w-20 h-14 rounded-xl object-cover shrink-0" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-base font-semibold leading-snug text-ink">{s.title}</span>
+                  <span className="block text-sm word-deva">{s.titleNepali}</span>
+                </span>
+                {completedSceneIds.includes(s.id) && <Check className="w-5 h-5 text-jade shrink-0" aria-label="Done" />}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </div>
+  );
+};
+
+/** Learn → Scenes: the village, then the scene chosen in it. */
 export const VillageScene: React.FC<{
   activeDialect: DialectId;
   completedSceneIds: readonly string[];
@@ -800,88 +866,74 @@ export const VillageScene: React.FC<{
   onComplete: (sceneId: string) => void;
   onMeetWord: (key: string) => void;
   onAnswerWord: (key: string, correct: boolean) => void;
-  onNavigate: (tab: NavTabId) => void;
-}> = ({ activeDialect, completedSceneIds, startSceneId, onComplete, onMeetWord, onAnswerWord, onNavigate }) => {
-  const today = useMemo(() => new Date(), []);
-  const [index, setIndex] = useState(() => {
+}> = ({ activeDialect, completedSceneIds, startSceneId, onComplete, onMeetWord, onAnswerWord }) => {
+  // null is the village itself
+  const [index, setIndex] = useState<number | null>(() => {
     const wanted = SCENES.findIndex((s) => s.id === startSceneId);
-    return wanted >= 0 && isSceneUnlocked(wanted, completedSceneIds, today) ? wanted : currentSceneIndex(completedSceneIds);
+    return wanted >= 0 ? wanted : null;
   });
-  const scene = SCENES[index];
-  const next = SCENES[index + 1];
+  const scene = index === null ? undefined : SCENES[index];
+  const nextIndex = index === null ? -1 : nextSceneIndex(index, completedSceneIds);
 
-  const open = (i: number) => {
-    setIndex(i);
+  // The button that was pressed leaves the page, so focus goes to the place that opened
+  const placeRef = useRef<HTMLDivElement>(null);
+  const go = (to: number | null) => {
+    setIndex(to);
     window.scrollTo({ top: 0 });
+    placeRef.current?.focus({ preventScroll: true });
   };
 
   return (
-    <div className="space-y-6">
-      <nav aria-label="Scenes" className="-mx-4 sm:mx-0">
-        <ol className="flex gap-2.5 overflow-x-auto snap-x scrollbar-none px-4 sm:px-0 pb-1">
-          {SCENES.map((s, i) => {
-            const unlocked = isSceneUnlocked(i, completedSceneIds, today);
-            const done = completedSceneIds.includes(s.id);
-            const current = i === index;
-            return (
-              <li key={s.id} className="snap-start shrink-0">
-                <button
-                  type="button"
-                  onClick={() => unlocked && open(i)}
-                  disabled={!unlocked}
-                  aria-current={current ? 'page' : undefined}
-                  className={`min-h-14 w-56 flex items-center gap-3 rounded-2xl border p-2 pr-3 text-left transition-colors ${
-                    current ? 'border-accent-line bg-accent-soft' : 'border-line bg-surface-1 hover:border-line-strong'
-                  } disabled:opacity-60 disabled:cursor-not-allowed`}
-                >
-                  <img src={SCENE_POSTERS[s.id]} alt="" width={56} height={40} className="w-14 h-10 rounded-lg object-cover shrink-0" />
-                  <span className="min-w-0">
-                    <span className="block text-xs text-ink-subtle">
-                      Scene {s.number}
-                      {done ? ' · ✓ done' : !unlocked ? ' · locked' : ''}
-                    </span>
-                    <span className="block text-sm font-semibold text-ink truncate">{s.title}</span>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-      </nav>
-
-      <SceneRunner
-        key={scene.id}
-        scene={scene}
-        activeDialect={activeDialect}
-        isCompleted={completedSceneIds.includes(scene.id)}
-        onComplete={onComplete}
-        onMeetWord={onMeetWord}
-        onAnswerWord={onAnswerWord}
-        onNavigate={onNavigate}
-        nextScene={next ? { title: next.title, open: () => open(index + 1) } : undefined}
-      />
+    <div ref={placeRef} tabIndex={-1} role="region" aria-label={scene?.title ?? 'The village'} className="space-y-6 outline-none">
+      {scene ? (
+        <>
+          <button
+            type="button"
+            onClick={() => go(null)}
+            className="min-h-11 -ml-2 px-2 inline-flex items-center gap-2 rounded-xl text-base font-semibold text-accent hover:bg-ink/5 transition-colors"
+          >
+            <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+            Back to the village
+          </button>
+          <SceneRunner
+            key={scene.id}
+            scene={scene}
+            activeDialect={activeDialect}
+            isCompleted={completedSceneIds.includes(scene.id)}
+            onComplete={onComplete}
+            onMeetWord={onMeetWord}
+            onAnswerWord={onAnswerWord}
+            onLeave={() => go(null)}
+            nextScene={nextIndex >= 0 ? { title: SCENES[nextIndex].title, open: () => go(nextIndex) } : undefined}
+          />
+        </>
+      ) : (
+        <VillageMap completedSceneIds={completedSceneIds} onOpen={go} />
+      )}
 
       {/* Scenes still being written */}
-      <section aria-labelledby="scenes-ahead" className="pt-4">
-        <h3 id="scenes-ahead" className="font-heading font-semibold text-xl text-ink">
-          Scenes ahead <span className="text-base font-normal word-deva">आउँदा दृश्यहरू</span>
-        </h3>
-        <ul className="mt-3 space-y-2.5">
-          {UPCOMING_SCENES.map((s) => (
-            <li key={s.id} className="flex items-start gap-3 rounded-2xl border border-dashed border-line-strong bg-surface-1/60 p-4">
-              <span className="w-10 h-10 rounded-full border-2 border-dashed border-line-strong text-ink-subtle flex items-center justify-center shrink-0" aria-hidden="true">
-                <Lock className="w-4 h-4" />
-              </span>
-              <span className="min-w-0">
-                <span className="block font-heading font-semibold text-lg text-ink leading-snug">{s.title}</span>
-                <span className="block text-sm word-deva">{s.titleNepali}</span>
-                <span className="block mt-1 text-sm text-ink-muted">{s.hook}</span>
-                <span className="block mt-1 text-xs font-semibold text-ink-subtle">Being written</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {!scene && (
+        <section aria-labelledby="scenes-ahead" className="pt-4">
+          <h3 id="scenes-ahead" className="font-heading font-semibold text-xl text-ink">
+            Scenes ahead <span className="text-base font-normal word-deva">आउँदा दृश्यहरू</span>
+          </h3>
+          <ul className="mt-3 space-y-2.5">
+            {UPCOMING_SCENES.map((s) => (
+              <li key={s.id} className="flex items-start gap-3 rounded-2xl border border-dashed border-line-strong bg-surface-1/60 p-4">
+                <span className="w-10 h-10 rounded-full border-2 border-dashed border-line-strong text-ink-subtle flex items-center justify-center shrink-0" aria-hidden="true">
+                  <PenLine className="w-4 h-4" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block font-heading font-semibold text-lg text-ink leading-snug">{s.title}</span>
+                  <span className="block text-sm word-deva">{s.titleNepali}</span>
+                  <span className="block mt-1 text-sm text-ink-muted">{s.hook}</span>
+                  <span className="block mt-1 text-xs font-semibold text-ink-subtle">Being written</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 };

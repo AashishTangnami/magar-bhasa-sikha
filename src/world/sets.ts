@@ -1,16 +1,18 @@
-import { MeshData, MeshWriter, blob, box, createWriter, finishWriter, lathe, place, quad, rand, rod, slab } from './mesh-writer';
+import { MeshData, MeshWriter, blob, box, createWriter, finishWriter, lathe, place, quad, rand, rod, terrain } from './mesh-writer';
+import { GREENS, Hill, Land, Spot, bend, drawLand, ease, gapTo, mixHex, noise, stream } from './land';
 import {
   C, PersonLook, bush, clothPole, dhara, dog, doko, drystone, farHouse, flatHouse, gagri, goat, gurans, haystack, hearth,
-  hen, hillHouse, kettleTripod, leafPlate, madal, marigolds, person, pine, range, sheep, straw, terraces,
+  hen, hillHouse, kettleTripod, leafPlate, madal, marigolds, person, pine, sheep, straw, golGhar,
 } from './props';
 
-/** Every place the 3D world can show: three homes and the four learning scenes. */
+/** Every place the 3D world can show: three homes, the four learning scenes, and the village that holds them. */
 export type SetId =
   | 'home-dhut' | 'home-kham' | 'home-kaike'
-  | 'scene-morning' | 'scene-maghe' | 'scene-sorathi' | 'scene-bazaar';
+  | 'scene-morning' | 'scene-maghe' | 'scene-sorathi' | 'scene-bazaar'
+  | 'village';
 
 export const SET_IDS: readonly SetId[] = [
-  'home-dhut', 'home-kham', 'home-kaike', 'scene-morning', 'scene-maghe', 'scene-sorathi', 'scene-bazaar',
+  'home-dhut', 'home-kham', 'home-kaike', 'scene-morning', 'scene-maghe', 'scene-sorathi', 'scene-bazaar', 'village',
 ];
 
 export const isSetId = (value: string): value is SetId => (SET_IDS as readonly string[]).includes(value);
@@ -25,6 +27,8 @@ export interface Actor {
   readonly motion: Motion;
   readonly phase: number;
 }
+
+export interface View { readonly target: Vec3; readonly width: number; readonly height: number; readonly tilt: number; readonly turn: number }
 
 export interface WorldSet {
   readonly id: SetId;
@@ -43,7 +47,9 @@ export interface WorldSet {
   /** Soft ground shadows: x, y, z, radius x, radius z, strength */
   readonly shades: readonly (readonly [number, number, number, number, number, number])[];
   readonly luminary: { readonly kind: 'sun' | 'moon'; readonly at: Vec3; readonly size: number };
-  readonly view: { readonly target: Vec3; readonly width: number; readonly height: number; readonly tilt: number; readonly turn: number };
+  readonly view: View;
+  /** Another view for upright screens, where one is needed */
+  readonly tall?: View;
 }
 
 /* ------------------------------------------------------------------ */
@@ -65,6 +71,8 @@ const FATHER: PersonLook = { wears: 'bhoto', main: 0x4f5a52, lower: 0xe5dbc8, wr
 /* ------------------------------------------------------------------ */
 
 interface Build {
+  /** Detail for the figures in this place */
+  detail: number;
   solid: MeshWriter;
   glow: MeshWriter;
   water: MeshWriter;
@@ -75,7 +83,8 @@ interface Build {
   shades: [number, number, number, number, number, number][];
 }
 
-const start = (seed: number): Build => ({
+const start = (seed: number, detail = 1): Build => ({
+  detail,
   solid: createWriter(120_000, seed),
   glow: createWriter(1024, seed + 1),
   water: createWriter(1024, seed + 2),
@@ -88,6 +97,7 @@ const start = (seed: number): Build => ({
 
 const act = (b: Build, at: Vec3, turn: number, motion: Motion, draw: (w: MeshWriter) => void, scale = 1): void => {
   const w = createWriter(4096, 31 + b.actors.length * 17);
+  w.detail = b.detail;
   place(w, 0, 0, 0, { s: scale }, () => draw(w));
   b.actors.push({ mesh: finishWriter(w), at, turn, motion, phase: b.actors.length * 1.37 });
 };
@@ -106,98 +116,38 @@ const put = (b: Build, x: number, y: number, z: number, turn: number, s: number,
   if (shade > 0) b.shades.push([x, y + 0.012, z, shade, shade * 0.85, 0.4]);
 };
 
-const PADDY = [0x8fb15c, 0x7da455, 0xa3bd66, 0x6d9750, 0xb9c26c];
-const FALLOW = [0xb79a6a, 0xa98d5f, 0xc4aa78, 0x9c9a62];
-const BUCKWHEAT = [0xcf8f8a, 0xb6786f, 0xc7a27a, 0xb58f64, 0xd3a59c];
+const FAR_HILLS: readonly Hill[] = [
+  [-20, -17, 12, 10, 5.9, 0.3], [20, -20, 13, 11, 9.4, 1.9], [-5, -39, 16, 11, 8.6, 3.4], [34, -38, 17, 13, 12, 0.9],
+  [-38, -40, 18, 13, 12, 2.6], [15, -47, 14, 9, 9.5, 4.2], [-22, -52, 15, 8, 10, 1.1],
+];
 
-type Land = 'gandaki' | 'highland' | 'tichurong';
-
-/** Ground, valley and far mountains. The courtyard is a flat terrace at y = 0. */
+/** Ground, valley and far mountains. The courtyard is swept earth at y = 0 on the shoulder of a hill. */
 const lay = (b: Build, land: Land): void => {
   const w = b.solid;
-  const ground = land === 'tichurong' ? 0xc4a37c : land === 'highland' ? 0xbd976b : 0xcaa072;
-  const side = land === 'tichurong' ? 0xa98c6c : 0xb08457;
-  const crops = land === 'gandaki' ? PADDY : land === 'highland' ? [...PADDY.slice(1, 4), ...FALLOW.slice(0, 2)] : BUCKWHEAT;
-  const bank = land === 'tichurong' ? 0xb0977a : 0xa99461;
-
-  slab(w, 0, -0.4, 8.6, 5.6, -0.55, 0, ground, side, 1.2, 64, 0.06);
-  slab(w, 0.4, 0.7, 11, 7.2, -1.15, -0.5, crops[0], bank, 2.4, 64, 0.07);
-  slab(w, -0.4, 1.8, 13.8, 9, -1.85, -1.1, crops[1], bank, 0.4, 64, 0.07);
-  slab(w, 0.6, 2.6, 17.5, 11.5, -5.3, -1.8, crops[2], bank, 3.1, 64, 0.07);
-  slab(w, 0, -26, 74, 52, -9, -5.2, land === 'tichurong' ? 0xb89a76 : 0x86a566, bank, 0.7, 60, 0.04);
-
-  // Crop rows on the first terraces below the courtyard
-  const sprout = land === 'tichurong' ? 0xc97f86 : 0x6f9a48;
-  for (let i = 0; i < 420; i++) {
-    const low = i % 2;
-    const a = -1.35 + ((i >> 1) / 210) * 2.7, row = 0.35 + (Math.floor(rand(w) * 3) / 3) * 0.6;
-    const [cx, cz, rx, rz, y] = low ? [-0.4, 1.8, 12.4, 8.1, -1.1] : [0.4, 0.7, 9.8, 6.4, -0.5];
-    const x = cx + Math.sin(a) * (rx - 0.9 + row * 1.7), z = cz + Math.cos(a) * (rz - 0.75 + row * 1.35);
-    lathe(w, x, y, z, [[0.045, 0], [0.09, 0.14], [0, 0.32]], sprout, 5);
-  }
-
+  const tall = land === 'gandaki' ? 1 : 1.18;
+  const height = drawLand(w, b.water, land, {
+    hills: FAR_HILLS.map(([x, z, rx, rz, h, p]): Hill => [x, z, rx, rz, h * tall, p]),
+    pads: [[0, -0.4, 8.4, 5.5, 0]],
+    fields: [[0, 0.75, 0.95, -4.4, -0.6], [1, -0.75, 1.05, -4.4, 2.4], [2, 0.2, 0.9, -4.2, 1.2]],
+    shoulder: (x, z) => -5.3 + 5.1 * (1 - ease(0.55, 2.3, Math.hypot(x / 13, (z - 1.2) / 9.5))),
+    // The greeting is written over the left of the sky on wide screens
+    open: (x, z) => x < -0.38 * (16 - z),
+  });
   // Low wall at the courtyard edge
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 6; i++) {
     const a = -2.2 + i * 0.165;
-    if (i > 5) continue;
     place(w, Math.sin(a) * 8.2, 0, -0.4 + Math.cos(a) * 5.3, { ry: a }, () => drystone(w, 1.25, 0.36));
   }
-
-  const step = land === 'gandaki' ? 0.62 : 0.8;
-  const hill = (cx: number, cz: number, rx: number, rz: number, levels: number, phase: number) =>
-    terraces(w, cx, cz, -5.2, rx, rz, levels, step, crops, bank, phase);
-  if (land === 'gandaki') {
-    hill(-21, -19, 13, 10, 13, 0.3);
-    hill(20, -22, 14, 11, 15, 1.9);
-    hill(-6, -38, 17, 11, 13, 3.4);
-    hill(33, -40, 18, 12, 18, 0.9);
-    hill(-37, -42, 18, 12, 18, 2.6);
-    range(w, -62, -75, 75, -5, 19, 0.5, 0x8f9ab8, 0x7d8aa6, 0.9);
-  } else if (land === 'highland') {
-    hill(-20, -18, 13, 10, 15, 0.8);
-    hill(21, -21, 13, 11, 17, 2.2);
-    hill(4, -42, 19, 11, 12, 1.1);
-    range(w, -52, -70, 70, -5, 23, 0.46, 0x8a94ad, 0x6f8580, 2.1);
-  } else {
-    hill(-20, -19, 13, 10, 13, 1.4);
-    hill(21, -21, 14, 11, 15, 0.2);
-    range(w, -36, -66, 66, -5, 12, 1.4, 0xb59372, 0xa07f60, 0.2);
-    range(w, -62, -80, 80, -5, 23, 0.5, 0xa9a0a4, 0xa08468, 1.6);
-  }
-
-  // River far below, curling out of the valley
-  const path: [number, number][] = [[-15, -8], [-8, -13], [1, -15], [5, -21], [1, -29], [8, -36], [14, -48]];
-  for (let i = 0; i < path.length - 1; i++) {
-    for (let k = 0; k < 6; k++) {
-      const p = (t: number): [number, number] => {
-        const a = path[Math.max(0, i - 1)], q = path[i], c = path[i + 1], d = path[Math.min(path.length - 1, i + 2)];
-        const f = (n: 0 | 1) => 0.5 * (2 * q[n] + (c[n] - a[n]) * t + (2 * a[n] - 5 * q[n] + 4 * c[n] - d[n]) * t * t + (3 * q[n] - a[n] - 3 * c[n] + d[n]) * t * t * t);
-        return [f(0), f(1)];
-      };
-      const [x0, z0] = p(k / 6), [x1, z1] = p((k + 1) / 6);
-      const len = Math.hypot(x1 - x0, z1 - z0) || 1, nx = (-(z1 - z0) / len) * 1.5, nz = ((x1 - x0) / len) * 1.5;
-      quad(b.water, [x0 - nx, -5.14, z0 - nz], [x0 + nx, -5.14, z0 + nz], [x1 + nx, -5.14, z1 + nz], [x1 - nx, -5.14, z1 - nz], C.water);
-    }
-  }
-
-  // Neighbours and trees
   const kind = land === 'gandaki' ? 'thatch' : 'flat';
-  for (const [x, y, z, r, s] of [[-15.5, -0.82, -15, 0.5, 1.5], [-18.5, 0.45, -18.6, 0.2, 1.4], [15.5, -0.82, -17, -0.5, 1.5], [18.6, 0.42, -20.5, -0.2, 1.5], [-5, -1.4, -31, 0.1, 1.5]] as const)
-    place(w, x, land === 'gandaki' ? y : y - 0.2, z, { ry: r, s }, () => place(b.glow, x, land === 'gandaki' ? y : y - 0.2, z, { ry: r, s }, () => farHouse(w, b.glow, kind)));
-  const trees = land === 'gandaki' ? 26 : land === 'highland' ? 40 : 7;
-  for (let i = 0; i < trees; i++) {
-    const side = rand(w) > 0.5 ? 1 : -1;
-    const x = side * (8.5 + rand(w) * 8), z = -5 - rand(w) * 8;
-    const s = 0.7 + rand(w) * 0.8;
-    place(w, x, -5.1 + (land === 'gandaki' ? 1.1 : 1), z, { ry: rand(w) * 6, s: s * 1.5 }, () =>
-      land === 'gandaki' && rand(w) > 0.35 ? bush(w, 0.8, rand(w) > 0.5 ? C.leaf : C.leafDark) : land === 'tichurong' ? bush(w, 0.5, 0x7c8a58) : pine(w, 2.6)
-    );
+  for (const [x, z, r, s] of [[-14.5, -13.5, 0.5, 1.4], [15.2, -15.5, -0.5, 1.4], [19.5, -18.5, -0.2, 1.4], [-5, -32, 0.1, 1.5]] as const) {
+    const y = height(x, z) - 0.12;
+    place(w, x, y, z, { ry: r, s }, () => place(b.glow, x, y, z, { ry: r, s }, () => farHouse(w, b.glow, kind)));
   }
 };
 
-const VIEW: WorldSet['view'] = { target: [0.35, 1.9, 0.4], width: 9.8, height: 6.4, tilt: 0.125, turn: 0.07 };
+const VIEW: View = { target: [0.35, 1.9, 0.4], width: 9.8, height: 6.4, tilt: 0.125, turn: 0.07 };
 
-const finish = (b: Build, id: SetId, luminary: WorldSet['luminary'], view: WorldSet['view'] = VIEW): WorldSet => ({
+const finish = (b: Build, id: SetId, luminary: WorldSet['luminary'], view: View = VIEW, tall?: View): WorldSet => ({
   id,
   solid: finishWriter(b.solid),
   glow: finishWriter(b.glow),
@@ -209,6 +159,7 @@ const finish = (b: Build, id: SetId, luminary: WorldSet['luminary'], view: World
   shades: b.shades,
   luminary,
   view,
+  tall,
 });
 
 const SUN: WorldSet['luminary'] = { kind: 'sun', at: [4.6, 10.4, -46], size: 1.7 };
@@ -220,7 +171,7 @@ const courtyard = (id: SetId, land: Land): WorldSet => {
   const w = b.solid;
 
   place(w, -2.55, 0, -1.6, { ry: 0.3, s: 0.92 }, () => place(b.glow, -2.55, 0, -1.6, { ry: 0.3, s: 0.92 }, () => {
-    if (land === 'gandaki') hillHouse(w, b.glow);
+    if (land === 'gandaki') golGhar(w, b.glow);
     else flatHouse(w, b.glow, land === 'highland' ? 'kham' : 'kaike');
   }));
   b.shades.push([-2.5, 0.01, -1.1, 3.1, 2.5, 0.45]);
@@ -304,15 +255,20 @@ const maghe = (): WorldSet => {
   put(b, 4.3, 0, -1.9, 0.5, 1.15, (m) => gurans(m, false), 0.9);
   for (const [x, z] of [[-3.1, 2.5], [-2.75, 2.85], [2.2, 2.75]]) put(b, x, 0, z, 0, 1, marigolds, 0.22);
 
-  // The confluence, on a meadow lifted into view between the hills
-  slab(w, 1, -23, 15, 14, -5.3, -1.95, PADDY[0], 0xa99461, 0.6, 48, 0.05);
-  const river = b.water;
-  for (const [x0, z0, x1, z1, wide] of [[-11, -13, 1.5, -15, 0.9], [13, -12, 1.5, -15, 0.8], [1.5, -14.4, 3.2, -36, 1.2]] as const) {
-    const len = Math.hypot(x1 - x0, z1 - z0), nx = (-(z1 - z0) / len) * wide, nz = ((x1 - x0) / len) * wide;
-    const p: [Vec3, Vec3, Vec3, Vec3] = [[x0 - nx, -1.88, z0 - nz], [x0 + nx, -1.88, z0 + nz], [x1 + nx, -1.88, z1 + nz], [x1 - nx, -1.88, z1 - nz]];
-    quad(river, ...p, C.water);
-    quad(river, p[3], p[2], p[1], p[0], C.water);
-  }
+  // The confluence, in a soft meadow lifted into view between the hills
+  const streams = [
+    [[-12, -13], [-7, -14.6], [-3, -13.6], [1.2, -16]],
+    [[13, -12], [8, -14.2], [5, -13.8], [1.2, -16]],
+    [[1.2, -16], [3.4, -20], [1.4, -25], [4, -30], [3.2, -37]],
+  ].map((line) => bend(line as unknown as Spot[], 6));
+  const edge = (x: number, z: number) => Math.min(...streams.map((line) => gapTo(line, x, z)));
+  terrain(w, -17, 19, -39, -8, 48, 42,
+    (x, z) => -1.55 + (noise(x * 0.3, z * 0.3) - 0.5) * 0.7 - 0.75 * (1 - ease(0.7, 2.6, edge(x, z))) - 6 * ease(0.62, 1.05, Math.hypot((x - 1) / 17, (z + 23) / 15)),
+    (x, z) => {
+      const grass = mixHex(GREENS.gandaki[0], GREENS.gandaki[2], ease(0.4, 0.8, noise(x * 0.3 + 5, z * 0.3)));
+      return mixHex(mixHex(grass, 0xcdb88f, 1 - ease(0.9, 1.7, edge(x, z))), 0x7f9a9c, ease(-20, -45, z) * 0.4);
+    });
+  streams.forEach((line, i) => stream(b.water, line, -1.98 + i * 0.004, i === 2 ? 1.25 : 0.95));
 
   Object.assign(b.anchors, {
     moon: [-4.2, 8.6, -46], river: [3, -1.8, -27], feast: [0.1, 0.18, 1.6],
@@ -418,6 +374,89 @@ const bazaar = (): WorldSet => {
   return finish(b, 'scene-bazaar', { ...SUN, at: [4.6, 9, -46], size: 1.5 }, { ...VIEW, target: [0.1, 1.45, 0.8], width: 8, tilt: 0.17, turn: 0.04 });
 };
 
+/** The whole village: a level place for each scene, joined by a stone path. Each home is the one found inside its scene. */
+const village = (): WorldSet => {
+  const b = start(97, 0.62);
+  const w = b.solid;
+  const way: Spot[] = [[-1.6, 3.0], [0, 3.3], [1.3, 2.9], [2.3, 2.1], [2.7, 0.4], [2.5, -1.4], [2.9, -3.1], [1.9, -4.5], [0.6, -5.2], [-0.6, -5.9]];
+  const height = drawLand(w, b.water, 'gandaki', {
+    hills: [[-20, -13, 10, 10, 8.6, 0.3], [20, -17, 11, 11, 8.8, 1.9], [-6, -28, 14, 10, 9.4, 3.4], [32, -34, 16, 12, 12, 0.9], [-34, -34, 17, 13, 12, 2.6], [14, -40, 14, 9, 9.5, 4.2]],
+    pads: [[-4.5, 1.7, 3.7, 2.7, 0], [4.7, 2.5, 3.3, 2.3, -0.35], [5.2, -4.4, 3.3, 2.4, 1.05], [-3.4, -6.4, 3.5, 2.3, 1.95]],
+    fields: [[0, 1.0, 0.95, -3, 1.6], [1, -0.7, 1, -3, 2.2], [2, 0.3, 1, -3, 2.4]],
+    shoulder: (x, z) => {
+      const rise = -1.5 + 3.4 * ease(9, -9, z) - 1.6 * ease(4, 15, z);
+      return -5.3 + (rise + 5.3) * (1 - ease(0.8, 2.1, Math.hypot(x / 13, (z + 0.5) / 12)));
+    },
+    path: way,
+  });
+  const stones = bend(way, 4);
+  stones.forEach(([px, pz], i) => {
+    const x = px + (rand(w) - 0.5) * 0.22, z = pz + (rand(w) - 0.5) * 0.14;
+    lathe(w, x, height(x, z) - 0.06, z, [[0.2, 0], [0.18, 0.1], [0, 0.11]], [C.stone, C.stonePale, C.stoneDark][i % 3], 7);
+  });
+  const home = (x: number, y: number, z: number, ry: number, s: number, draw: () => void) => {
+    place(w, x, y, z, { ry, s }, () => place(b.glow, x, y, z, { ry, s }, draw));
+    b.shades.push([x + 0.1, y + 0.02, z + 0.25, 2.9 * s, 2.4 * s, 0.4]);
+  };
+
+  w.detail = 0.7;
+  // Morning: the round house and the hearth
+  home(-5.3, 0, 0.7, 0.35, 0.74, () => golGhar(w, b.glow));
+  put(b, -2.7, 0, 2.6, 0, 0.9, (m) => { hearth(m); kettleTripod(m); }, 0.7);
+  b.fires.push([-2.7, 0.16, 2.6, 0.9]);
+  someone(b, [-2.0, 0, 1.6], -0.3, MOTHER, 'breathe', 0.95);
+  someone(b, [-3.4, 0, 3.2], 0.8, ELDER, 'breathe', 0.95);
+  put(b, -1.75, 0, 0.1, 0.4, 0.95, (m) => gurans(m, true), 0.7);
+
+  // The haat bazaar
+  const stall = (x: number, z: number, turn: number, cloth: number) => put(b, x, -0.35, z, turn, 0.92, (m) => {
+    for (const [px, pz] of [[-1.1, 0.55], [1.1, 0.55], [-1.1, -0.55], [1.1, -0.55]]) rod(m, [px, 0, pz], [px, pz > 0 ? 1.7 : 2.05, pz], 0.05, 0.04, C.woodPale, 6);
+    box(m, 0, 0, 0.1, 2, 0.6, 0.7, C.woodPale);
+    for (let i = 0; i < 10; i++) blob(m, -0.85 + i * 0.19, 0.67, 0.1 + (i % 2) * 0.18, 0.1, 0.09, 0.1, [C.marigold, C.leaf, C.flower][i % 3], 7, 5);
+    for (let i = 0; i < 10; i++) {
+      const a = -1.35 + 0.27 * i, c = a + 0.27, col = i % 2 ? cloth : C.cream;
+      quad(m, [a, 1.6, 0.85], [c, 1.6, 0.85], [c, 2.12, -0.68], [a, 2.12, -0.68], col);
+      quad(m, [a, 2.12, -0.68], [c, 2.12, -0.68], [c, 1.6, 0.85], [a, 1.6, 0.85], col);
+      quad(m, [a, 1.42, 0.86], [c, 1.42, 0.86], [c, 1.6, 0.85], [a, 1.6, 0.85], col);
+    }
+  }, 1);
+  stall(3.4, 1.7, 0.3, C.ochre);
+  stall(5.9, 1.5, -0.25, C.navy);
+  someone(b, [4.6, -0.35, 3.1], 0.5, { ...FATHER, seated: false, main: 0x3f5f6b, hands: REST }, 'breathe', 0.95);
+  someone(b, [5.7, -0.35, 2.9], -0.7, { ...MOTHER, main: 0x35505c, lower: 0x5a3040, hands: OFFER }, 'breathe', 0.95);
+  put(b, 6.8, -0.35, 2.7, 0, 0.9, doko, 0.3);
+  act(b, [3.2, -0.35, 3.6], 0.3, 'peck', (m) => goat(m, 0xe9dfce), 0.95);
+
+  // Sorathi: a dancer, a drummer and a fire
+  lathe(w, 4.7, 1.05, -3.7, [[1.6, 0], [1.56, 0.03], [0, 0.03]], 0xb98a5d, 36);
+  home(6.7, 1.05, -5.5, -0.5, 0.64, () => hillHouse(w, b.glow));
+  someone(b, [4.7, 1.08, -3.7], 0.1, { wears: 'gunyu', main: C.crimson, lower: 0x8c1f36, wrap: C.gold, waist: C.gold, hair: C.hair, hat: 'sirbandi', hands: [[-0.52, 1.12, 0.16], [0.46, 1.42, 0.12]] }, 'dance', 1.1);
+  someone(b, [3.4, 1.05, -3.2], 0.9, { ...ELDER, hair: C.hair, hands: [[-0.36, 0.86, 0.26], [0.36, 0.86, 0.26]] }, 'drum', 1, (m) => place(m, 0, 0.42, 0.27, {}, () => madal(m)));
+  put(b, 5.9, 1.05, -2.9, 0, 0.8, hearth, 0.6);
+  b.fires.push([5.9, 1.2, -2.9, 0.8]);
+
+  // Maghe: the feast on its mat
+  home(-5.2, 1.95, -7.4, 0.4, 0.66, () => hillHouse(w, b.glow));
+  put(b, -2.6, 1.95, -5.6, 0, 0.8, (m) => straw(m, 3, 1.6), 0);
+  for (const [x, z, food] of [[-3.3, -5.7, 'batuk'], [-2.6, -5.4, 'tarul'], [-1.9, -5.7, 'sel']] as const) put(b, x, 1.98, z, 0, 1, (m) => leafPlate(m, food), 0);
+  someone(b, [-3.5, 1.95, -6.4], 0.3, { ...FATHER, hands: LAP }, 'breathe', 0.95);
+  someone(b, [-1.9, 1.95, -6.5], -0.2, { ...MOTHER, seated: true, hands: OFFER }, 'breathe', 0.95);
+
+  // Village edges
+  for (const [x, z, k] of [[-9, -1, 1], [9.4, 0.2, 0.9], [0.4, -2.6, 0.8]] as const) put(b, x, height(x, z) - 0.05, z, 0, k, haystack, 0.7);
+  for (const [x, z, k] of [[-9.2, 3.8, 1], [0.3, 0.6, 0.9], [9.6, -2.4, 1.05], [-0.2, -8.6, 0.9]] as const) put(b, x, height(x, z) - 0.05, z, x, k, (m) => gurans(m, true), 0.8);
+  for (const [x, z, r] of [[-15.5, -9, 0.5], [14.5, -11, -0.4], [-7, -20, 0.1]] as const) {
+    const y = height(x, z) - 0.12;
+    place(w, x, y, z, { ry: r, s: 1.4 }, () => place(b.glow, x, y, z, { ry: r, s: 1.4 }, () => farHouse(w, b.glow, 'thatch')));
+  }
+  Object.assign(b.anchors, {
+    'scene-morning': [-2.7, 2.75, 1.7], 'scene-maghe': [-2.7, 4.1, -6.2], 'scene-sorathi': [4.6, 3.95, -3.7], 'scene-bazaar': [4.7, 2.75, 1.4],
+  } satisfies Record<string, Vec3>);
+  return finish(b, 'village', { ...SUN, at: [9, 15, -60], size: 2 },
+    { target: [0.6, 1.3, -1.4], width: 18.4, height: 10.4, tilt: 0.33, turn: 0.02 },
+    { target: [0.1, 1.0, -3.6], width: 15.8, height: 13, tilt: 0.6, turn: 0 });
+};
+
 export function buildSet(id: SetId): WorldSet {
   switch (id) {
     case 'home-dhut':
@@ -433,5 +472,7 @@ export function buildSet(id: SetId): WorldSet {
       return sorathi();
     case 'scene-bazaar':
       return bazaar();
+    case 'village':
+      return village();
   }
 }

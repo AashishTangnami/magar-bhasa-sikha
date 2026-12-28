@@ -99,6 +99,16 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
   const air = new HemisphereLight(0xffffff, 0xffffff, 1);
   scene.add(sun, sun.target, air);
 
+  /** Shadows reach as far as the place is wide */
+  const spreadShadow = (width: number) => {
+    const k = Math.max(1, width / 13);
+    shadowCamera.left = -9 * k;
+    shadowCamera.right = 9 * k;
+    shadowCamera.top = 8 * k;
+    shadowCamera.bottom = -7 * k;
+    shadowCamera.updateProjectionMatrix();
+  };
+
   const sky = new ShaderMaterial({
     side: BackSide, depthWrite: false, fog: false, toneMapped: false,
     uniforms: {
@@ -245,6 +255,7 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     disc.position.set(world.luminary.at[0], world.luminary.at[1], world.luminary.at[2]);
     disc.scale.setScalar(world.luminary.size);
     anchorIds = Object.keys(world.anchors);
+    spreadShadow(world.view.width);
     scene.add(group);
     renderer.shadowMap.needsUpdate = true;
   };
@@ -309,12 +320,13 @@ export function createStage(canvas: HTMLCanvasElement, options: StageOptions): S
     }
     gap += Math.abs(leanX - nowLeanX) + Math.abs(leanY - nowLeanY);
     const top = inset[0], bottom = inset[1], left = inset[2];
-    const { target, tilt, turn } = set.view;
+    const view = (height > width && set.tall) || set.view;
+    const { target, tilt, turn } = view;
     const free = Math.max(120, height - top - bottom);
     const half = Math.tan((camera.fov * Math.PI) / 360);
     const halfV = half * (free / height);
     const halfH = half * (Math.max(160, width - left) / height);
-    const far = Math.max(set.view.width / 2 / halfH, set.view.height / 2 / halfV);
+    const far = Math.max(view.width / 2 / halfH, view.height / 2 / halfV);
 
     wantLook.set(target[0], target[1], target[2]);
     let wantClose = 0;

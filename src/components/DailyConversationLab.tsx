@@ -1,11 +1,12 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowRight, Check, ChevronDown, RotateCcw, UserRound, X } from 'lucide-react';
 import { DialectId } from '../types';
+import { DialogueOption, ConversationEvaluationResult } from '../types/conversations';
 import { DIALECTS } from '../data/dialectData';
-import { VOICE_ENABLED } from '../utils/pronounce';
-import { devaToAkkha } from '../utils/akkha-script';
-import { shuffledOrder } from '../utils/shuffle';
-import { useTheme } from '../context/ThemeContext';
 import { CONVERSATION_SCENARIOS } from '../data/conversationsData';
+import { devaToAkkha } from '../utils/akkha-script';
+import { stopSpeaking } from '../utils/pronounce';
+import { shuffledOrder } from '../utils/shuffle';
 import {
   INITIAL_CONVERSATION_PROGRESS,
   ConversationProgress,
@@ -14,482 +15,250 @@ import {
   markScenarioCompleted,
   resetScenarioProgress,
 } from '../utils/daily-conversations';
-import {
-  ConversationScenario,
-  DialogueTurn,
-  DialogueOption,
-  ConversationEvaluationResult,
-} from '../types/conversations';
-import {
-  MessageSquare,
-  Volume2,
-  CheckCircle2,
-  AlertCircle,
-  ArrowRight,
-  RotateCcw,
-  MapPin,
-  Award,
-  BookOpen,
-  UserRound,
-} from 'lucide-react';
+import { PronounceButton } from './PronounceButton';
 
-interface DailyConversationLabProps {
-  activeDialect: DialectId;
-  onSelectDialect: (dialect: DialectId) => void;
-}
+const DIALECT_ORDER = ['dhut', 'kham', 'kaike'] as const;
 
-export const DailyConversationLab: React.FC<DailyConversationLabProps> = ({
-  activeDialect,
-  onSelectDialect,
-}) => {
-  const { isBright } = useTheme();
+const PRIMARY =
+  'w-full min-h-12 inline-flex items-center justify-center gap-2 px-5 rounded-2xl bg-accent text-on-accent font-semibold text-base hover:bg-accent-strong transition-colors';
+const SECONDARY =
+  'w-full min-h-12 inline-flex items-center justify-center gap-2 px-5 rounded-2xl border border-line-strong text-ink font-semibold text-base hover:bg-ink/5 transition-colors';
 
-  const [selectedScenarioIndex, setSelectedScenarioIndex] = useState<number>(0);
-  const [activeTurnIndex, setActiveTurnIndex] = useState<number>(0);
-  const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
+/** Learn → Dialogues: one person speaks, the learner picks a reply. Everything else waits until it is useful. */
+export const DailyConversationLab: React.FC<{ activeDialect: DialectId }> = ({ activeDialect }) => {
+  const [scenarioIndex, setScenarioIndex] = useState(0);
+  const [turnIndex, setTurnIndex] = useState(0);
   const [evaluation, setEvaluation] = useState<ConversationEvaluationResult | null>(null);
-  const [isCompleted, setIsCompleted] = useState<boolean>(false);
-  // Single source of truth: completion bitmask and accuracy (pure updates)
+  const [isFinished, setIsFinished] = useState(false);
   const [progress, setProgress] = useState<ConversationProgress>(INITIAL_CONVERSATION_PROGRESS);
-  const [isSpeaking, setIsSpeaking] = useState<boolean>(false);
 
-  const scenario: ConversationScenario = CONVERSATION_SCENARIOS[selectedScenarioIndex] || CONVERSATION_SCENARIOS[0];
-  const currentTurn: DialogueTurn | undefined = scenario.turns[activeTurnIndex];
+  const scenario = CONVERSATION_SCENARIOS[scenarioIndex];
+  const turn = scenario.turns[turnIndex];
+  const line = turn.prompt.dialects[activeDialect];
+  const speaker = turn.speaker.name.split(' (')[0];
+  const hasNext = scenarioIndex + 1 < CONVERSATION_SCENARIOS.length;
 
-  // Stop any in-flight pronunciation when leaving the lab so the utterance
-  // (and its setState callbacks) do not outlive the component
-  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   useEffect(() => {
     return () => {
-      const utterance = utteranceRef.current;
-      if (utterance) {
-        utterance.onstart = null;
-        utterance.onend = null;
-        utterance.onerror = null;
-        utteranceRef.current = null;
-      }
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      stopSpeaking();
     };
   }, []);
 
-  const handleSelectOption = (option: DialogueOption) => {
-    if (evaluation || !currentTurn) return;
-    setSelectedOptionId(option.id);
+  // The button just pressed often leaves the page: hand focus to what comes next, never to nothing
+  const lineRef = useRef<HTMLElement>(null);
+  const repliesRef = useRef<HTMLDivElement>(null);
+  const endRef = useRef<HTMLElement>(null);
+  const noteRef = useRef<HTMLDivElement>(null);
+  const focusNext = useRef<React.RefObject<HTMLElement | null> | null>(null);
+  useEffect(() => {
+    focusNext.current?.current?.focus();
+    focusNext.current = null;
+  });
+  useEffect(() => {
+    if (evaluation) noteRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [evaluation]);
 
-    const { progress: nextProgress, result } = evaluateDialogueResponse(progress, currentTurn, option.id);
-    setProgress(nextProgress);
+  const openScenario = (index: number) => {
+    setScenarioIndex(index);
+    setTurnIndex(0);
+    setEvaluation(null);
+    setIsFinished(false);
+  };
+
+  const answer = (option: DialogueOption) => {
+    if (evaluation) return;
+    const { progress: next, result } = evaluateDialogueResponse(progress, turn, option.id);
+    setProgress(next);
     setEvaluation(result);
   };
 
-  const handleNextTurn = () => {
-    if (!currentTurn) return;
-    setSelectedOptionId(null);
+  const tryAgain = () => {
+    focusNext.current = repliesRef;
     setEvaluation(null);
+  };
 
-    const nextIndex = activeTurnIndex + 1;
-    if (nextIndex < scenario.turns.length) {
-      setActiveTurnIndex(nextIndex);
+  const goOn = () => {
+    setEvaluation(null);
+    if (turnIndex + 1 < scenario.turns.length) {
+      focusNext.current = lineRef;
+      setTurnIndex(turnIndex + 1);
     } else {
-      // Scenario Completed!
-      setProgress(markScenarioCompleted(progress, selectedScenarioIndex));
-      setIsCompleted(true);
+      focusNext.current = endRef;
+      setProgress(markScenarioCompleted(progress, scenarioIndex));
+      setIsFinished(true);
     }
   };
 
-  const handleResetScenario = () => {
-    setActiveTurnIndex(0);
-    setSelectedOptionId(null);
-    setEvaluation(null);
-    setIsCompleted(false);
+  const replay = () => {
+    focusNext.current = lineRef;
     setProgress(resetScenarioProgress);
+    openScenario(scenarioIndex);
   };
-
-  const handleSelectScenario = (idx: number) => {
-    setSelectedScenarioIndex(idx);
-    setActiveTurnIndex(0);
-    setSelectedOptionId(null);
-    setEvaluation(null);
-    setIsCompleted(false);
-  };
-
-  const playPronunciation = (text: string) => {
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.rate = 0.85;
-      utterance.lang = 'ne-NP';
-      utterance.onstart = () => setIsSpeaking(true);
-      utterance.onend = () => setIsSpeaking(false);
-      utterance.onerror = () => setIsSpeaking(false);
-      utteranceRef.current = utterance;
-      window.speechSynthesis.speak(utterance);
-    }
-  };
-
-  const activeDialectSentence = currentTurn
-    ? currentTurn.prompt.dialects[activeDialect] || currentTurn.prompt.dialects.dhut
-    : null;
 
   return (
     <div id="daily-conversation-lab" className="space-y-6 pb-12">
-      {/* Header & Context */}
-      <div className="reveal flex flex-col gap-4 pb-4 border-b border-line">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-amber-700 dark:text-amber-400">
-              दैनिक कुराकानी · Daily Situational Dialogues
-            </span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-heading font-black tracking-tight text-stone-900 dark:text-white mt-1">
-            Living Everyday Magar Conversations
-          </h1>
-          <p className="text-sm text-stone-600 dark:text-stone-400 mt-1 leading-relaxed">
-            Learn through real-world social exchanges at the mountain hearth, bazaar, and trails with interactive response choices and multi-dialect comparisons.
-          </p>
-        </div>
-
-        {/* Dialect Quick Toggle */}
-        <div className="flex items-center gap-1.5 p-1 rounded-xl border self-start bg-surface-1 border-line">
-          {(['dhut', 'kham', 'kaike'] as const).map((d) => (
-            <button
-              key={d}
-              onClick={() => onSelectDialect(d)}
-              className={`min-h-11 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                activeDialect === d
-                  ? isBright
-                    ? 'bg-white text-stone-900 shadow-xs font-bold'
-                    : 'bg-stone-800 text-stone-100 shadow-xs font-bold'
-                  : 'text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-white'
-              }`}
-            >
-              {DIALECTS[d].name.replace('Magar ', '')}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Scenario Day Selector Rail: horizontal snap strip inside the reading column */}
-      <div className="reveal flex gap-3 overflow-x-auto snap-x snap-mandatory pb-1 -mx-1 px-1">
-        {CONVERSATION_SCENARIOS.map((sc, idx) => {
-          const isSelected = idx === selectedScenarioIndex;
-          const isDone = isScenarioCompleted(progress.completionMask, idx);
-          return (
-            <button
-              key={sc.id}
-              onClick={() => handleSelectScenario(idx)}
-              className={`min-h-11 min-w-[13rem] flex-1 snap-start p-4 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
-                isSelected
-                  ? isBright
-                    ? 'bg-amber-50/70 border-amber-300 ring-1 ring-amber-400/40 shadow-xs'
-                    : 'bg-amber-500/10 border-amber-500/30 ring-1 ring-amber-400/30'
-                  : isBright
-                  ? 'bg-surface-1 hover:bg-surface-2 border-line'
-                  : 'bg-surface-1 hover:bg-stone-800 border-line'
-              }`}
-            >
-              <div>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-amber-700 dark:text-amber-400">
-                    Day {sc.dayNumber}
-                  </span>
-                  {isDone && (
-                    <span className="flex items-center gap-1 text-xs font-bold text-amber-800 dark:text-amber-300">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      Completed
-                    </span>
-                  )}
-                </div>
-                <div className="font-heading font-bold text-sm text-stone-900 dark:text-white mt-1">
-                  {sc.title}
-                </div>
-                <div className="text-xs word-deva font-devanagari mt-0.5">
-                  {sc.nepaliTitle}
-                </div>
-              </div>
-              <div className="text-xs text-stone-500 dark:text-stone-400 mt-2 flex items-center gap-1">
-                <MapPin className="w-3 h-3" />
-                <span className="truncate">{sc.location}</span>
-              </div>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Scenario Atmosphere Context Card */}
-      <div
-        className={`reveal p-4 rounded-2xl border transition-colors space-y-2 bg-surface-1 border-line ${
-          isBright ? 'shadow-xs' : ''
-        }`}
-      >
-        <div className="flex items-center gap-2">
-          <BookOpen className="w-4 h-4 text-amber-700 dark:text-amber-400" />
-          <h2 className="font-heading text-base font-bold text-stone-900 dark:text-stone-100">
-            Cultural Setting · {scenario.location}
-          </h2>
-        </div>
-        <p className="font-story text-sm text-stone-600 dark:text-stone-400 leading-relaxed">
-          {scenario.contextDesc}
-        </p>
-        <div className="pt-2 border-t border-stone-100 dark:border-stone-800/80 text-xs text-amber-800 dark:text-amber-300 italic">
-          <span className="not-italic font-semibold">Cultural insight · </span>{scenario.culturalInsight}
-        </div>
-      </div>
-
-      {/* Active Dialogue Interactive Stage */}
-      {!isCompleted && currentTurn && activeDialectSentence && (
-        <div className="space-y-4">
-          {/* 1. Native Speaker Speech Bubble */}
-          <div
-            className="p-5 rounded-2xl border transition-colors space-y-3 bg-surface-0 border-line"
+      <nav aria-label="Dialogues" className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-parchment">
+        {CONVERSATION_SCENARIOS.map((s, i) => (
+          <button
+            key={s.id}
+            type="button"
+            onClick={() => openScenario(i)}
+            aria-current={i === scenarioIndex ? 'true' : undefined}
+            className={`min-h-14 flex flex-col items-center justify-center px-2 rounded-xl text-sm font-semibold transition-colors ${
+              i === scenarioIndex ? 'bg-surface-1 dark:bg-ink/15 text-ink shadow-card' : 'text-ink-muted hover:text-ink'
+            }`}
           >
-            {/* Speaker Header */}
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-full border flex items-center justify-center bg-surface-1 border-line text-stone-600 dark:text-stone-300" aria-hidden="true">
-                  <UserRound className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="font-bold text-sm text-stone-900 dark:text-white">
-                    {currentTurn.speaker.name}
-                  </div>
-                  <div className="text-xs word-deva font-devanagari">
-                    {currentTurn.speaker.role}
-                  </div>
-                </div>
-              </div>
+            <span className="text-xs font-normal">{`Day ${s.dayNumber}`}</span>{' '}
+            <span className="inline-flex items-center gap-1.5">
+              {s.shortTitle}
+              {isScenarioCompleted(progress.completionMask, i) && <Check className="w-4 h-4 text-jade" aria-label="Finished" />}
+            </span>
+          </button>
+        ))}
+      </nav>
 
-              {/* Pronunciation & Audio Trigger */}
-              {VOICE_ENABLED && (
+      <header>
+        <h1 className="font-heading font-semibold text-[1.75rem] leading-tight text-ink">{scenario.title}</h1>
+        {!isFinished && turnIndex === 0 && <p className="mt-2 text-base leading-relaxed text-ink-muted">{scenario.contextDesc}</p>}
+      </header>
+
+      {isFinished ? (
+        <section ref={endRef} tabIndex={-1} aria-label="End of the dialogue" className="space-y-5 outline-none scroll-mt-20">
+          <div className="rounded-[1.5rem] border border-line bg-surface-1 shadow-card p-5">
+            <h2 className="flex items-center gap-2 font-heading font-semibold text-xl text-ink">
+              <Check className="w-5 h-5 text-jade" aria-hidden="true" />
+              Day {scenario.dayNumber} finished
+            </h2>
+            <p className="mt-2 text-base leading-relaxed text-ink-muted">{scenario.culturalInsight}</p>
+          </div>
+          <div className="grid gap-2.5">
+            {hasNext && (
               <button
-                onClick={() => playPronunciation(activeDialectSentence.devanagari)}
-                className={`min-h-11 flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer active:scale-95 ${
-                  isSpeaking
-                    ? 'bg-amber-100 text-amber-900 border-amber-300'
-                    : isBright
-                    ? 'bg-surface-1 hover:bg-surface-2 text-stone-800 border-line shadow-xs'
-                    : 'bg-surface-1 hover:bg-stone-800 text-stone-200 border-line'
-                }`}
-                title="Listen"
+                type="button"
+                onClick={() => {
+                  focusNext.current = lineRef;
+                  openScenario(scenarioIndex + 1);
+                }}
+                className={PRIMARY}
               >
-                <Volume2 className={`w-4 h-4 ${isSpeaking ? 'text-amber-600 animate-pulse' : 'text-amber-700 dark:text-amber-400'}`} />
-                <span>Listen</span>
+                Day {CONVERSATION_SCENARIOS[scenarioIndex + 1].dayNumber}: {CONVERSATION_SCENARIOS[scenarioIndex + 1].shortTitle}
+                <ArrowRight className="w-5 h-5" aria-hidden="true" />
               </button>
+            )}
+            <button type="button" onClick={replay} className={SECONDARY}>
+              <RotateCcw className="w-4 h-4" aria-hidden="true" />
+              Talk again
+            </button>
+          </div>
+        </section>
+      ) : (
+        <>
+          <article
+            ref={lineRef}
+            tabIndex={-1}
+            aria-label={`${speaker} says`}
+            className="mr-4 sm:mr-12 rounded-[1.5rem] rounded-tl-md border border-line bg-surface-1 shadow-card p-5 outline-none scroll-mt-20"
+          >
+            <div className="flex items-center gap-2.5 text-sm text-ink-muted">
+              <span className="w-8 h-8 rounded-full bg-parchment text-accent-strong flex items-center justify-center shrink-0" aria-hidden="true">
+                <UserRound className="w-4 h-4" />
+              </span>
+              <span className="font-semibold">{speaker}</span>
+              {scenario.turns.length > 1 && (
+                <span className="ml-auto tabular-nums">
+                  {turnIndex + 1} of {scenario.turns.length}
+                </span>
               )}
+              <PronounceButton text={line.devanagari} label={`Hear ${speaker}`} />
             </div>
+            <p className="mt-3 font-heading text-xl leading-snug word-primary">{line.roman}</p>
+            <p className="mt-1.5 font-akkha text-lg leading-relaxed word-akkha" lang="mrr">
+              {devaToAkkha(line.devanagari)}
+            </p>
+            <p className="mt-3 text-base text-ink-muted">{turn.prompt.english}</p>
 
-            {/* Authentic Script Display with Standardized 3-Role Typographic Color Hierarchy */}
-            <div className="p-4 rounded-xl bg-surface-1 border border-line space-y-2">
-              {/* Indigenous Akkha Lipi Script: Warm Cultural Amber */}
-              <div className="text-xl sm:text-2xl font-bold font-akkha text-amber-700 dark:text-amber-400 tracking-wide">
-                {devaToAkkha(activeDialectSentence.devanagari)}
-              </div>
-
-              {/* Secondary Translation (Nepali Devanagari): Muted Slate */}
-              <div className="text-sm sm:text-base font-devanagari word-deva">
-                {activeDialectSentence.devanagari}
-              </div>
-
-              {/* Primary Words (Romanized): Clean high-contrast neutral */}
-              <div className="text-xs sm:text-sm font-semibold text-stone-900 dark:text-white">
-                {activeDialectSentence.roman}
-              </div>
-
-              {/* English Meaning */}
-              <div className="pt-2 border-t border-stone-100 dark:border-stone-800/80 text-xs text-stone-600 dark:text-stone-400">
-                <span className="font-semibold text-stone-700 dark:text-stone-300">Meaning:</span>{' '}
-                {currentTurn.prompt.english}
-              </div>
-            </div>
-
-            {/* Dialect Contrast Matrix for this prompt (Unboxed Clean Typography) */}
-            <div className="pt-2 border-t border-stone-100 dark:border-stone-800/80 text-xs text-stone-500 dark:text-stone-400">
-              <span className="text-xs font-semibold text-stone-400 dark:text-stone-500 mr-2">
-                Comparative Dialects:
-              </span>
-              {(['dhut', 'kham', 'kaike'] as const)
-                .filter((d) => d !== activeDialect)
-                .map((d, i, arr) => {
-                  const sent = currentTurn.prompt.dialects[d];
-                  return (
-                    <span key={d} className="inline-flex items-center">
-                      <span className="font-semibold capitalize text-stone-700 dark:text-stone-300 mr-1">{d}:</span>
-                      <span>{sent.roman}</span>
-                      {i < arr.length - 1 && <span className="mx-2 opacity-40">·</span>}
-                    </span>
-                  );
-                })}
-            </div>
-          </div>
-
-          {/* 2. Learner Response Selection */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-stone-700 dark:text-stone-300 flex items-center gap-1.5">
-                <MessageSquare className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />
-                Choose your response · तपाईंको उत्तर छान्नुहोस्
-              </span>
-              <span className="text-xs text-stone-500">
-                Turn {activeTurnIndex + 1} of {scenario.turns.length}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 gap-2.5">
-              {Array.from(shuffledOrder(currentTurn.options.length, currentTurn.id), (at) => {
-                const option = currentTurn.options[at];
-                const optSentence = option.dialects[activeDialect] || option.dialects.dhut;
-                const isSelected = selectedOptionId === option.id;
-                const showSuccess = evaluation && isSelected && option.isCulturallyAppropriate;
-                const showWarning = evaluation && isSelected && !option.isCulturallyAppropriate;
-
-                return (
-                  <button
-                    key={option.id}
-                    onClick={() => handleSelectOption(option)}
-                    disabled={Boolean(evaluation)}
-                    className={`min-h-11 p-4 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
-                      showSuccess
-                        ? 'bg-amber-50/70 dark:bg-amber-500/10 border-amber-400 ring-1 ring-amber-400/40 text-stone-900 dark:text-white'
-                        : showWarning
-                        ? 'bg-stone-100 dark:bg-stone-900 border-stone-400 dark:border-stone-600 border-dashed text-stone-900 dark:text-white'
-                        : isBright
-                        ? 'bg-surface-1 hover:bg-surface-2 hover:border-line-strong border-line text-stone-800'
-                        : 'bg-surface-1 hover:bg-stone-800 border-line text-stone-200'
-                    }`}
-                  >
-                    <div className="space-y-1">
-                      {/* Akkha Lipi */}
-                      <div className="text-base sm:text-lg font-bold font-akkha text-amber-700 dark:text-amber-400">
-                        {devaToAkkha(optSentence.devanagari)}
-                      </div>
-
-                      {/* Devanagari */}
-                      <div className="text-xs sm:text-sm font-devanagari word-deva">
-                        {optSentence.devanagari}
-                      </div>
-
-                      {/* Romanized */}
-                      <div className="text-xs font-semibold text-stone-900 dark:text-white">
-                        {optSentence.roman}
-                      </div>
-
-                      {/* English Meaning */}
-                      <div className="text-xs text-stone-600 dark:text-stone-400 pt-1">
-                        "{option.english}"
-                      </div>
-                    </div>
-
-                    <div className="mt-2 pt-2 border-t border-stone-100 dark:border-stone-800/80 flex items-center justify-between text-xs">
-                      <span className="text-stone-500">
-                        Honorific: {option.honorificLevel.replace('_', ' ')}
-                      </span>
-                      {showSuccess && (
-                        <span className="flex items-center gap-1 font-bold text-amber-800 dark:text-amber-300">
-                          <CheckCircle2 className="w-3 h-3" /> Culturally appropriate
-                        </span>
-                      )}
-                      {showWarning && (
-                        <span className="flex items-center gap-1 font-bold text-stone-700 dark:text-stone-300">
-                          <AlertCircle className="w-3 h-3" /> Impolite or Abrupt
-                        </span>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* 3. Cultural Feedback & Turn Progression */}
-          {evaluation && (
-            <div
-              className={`p-4 rounded-xl border space-y-3 animate-in fade-in-50 ${
-                evaluation.isCorrect
-                  ? 'bg-amber-50/60 dark:bg-amber-500/[0.06] border-amber-300 dark:border-amber-500/30'
-                  : 'bg-surface-0 border-line-strong'
-              }`}
-            >
-              <div className="flex items-start gap-2.5">
-                {evaluation.isCorrect ? (
-                  <CheckCircle2 className="w-5 h-5 text-amber-800 dark:text-amber-300 shrink-0 mt-0.5" />
-                ) : (
-                  <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                )}
-                <div className="space-y-1">
-                  <div className="font-bold text-xs text-stone-900 dark:text-white">
-                    {evaluation.isCorrect ? 'Well said · उत्तम संवाद' : 'Cultural Note · सांस्कृतिक मार्गदर्शन'}
-                  </div>
-                  <p className="text-xs text-stone-700 dark:text-stone-300 leading-relaxed">
-                    {evaluation.explanation}
-                  </p>
+            <details key={turn.id} className="group mt-2 -mb-2">
+              <summary className="min-h-11 inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-ink cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                Devanagari and other dialects
+                <ChevronDown className="w-4 h-4 transition-transform group-open:rotate-180" aria-hidden="true" />
+              </summary>
+              <dl className="pt-1 pb-3 space-y-3">
+                <div>
+                  <dt className="text-xs text-ink-subtle">Devanagari</dt>
+                  <dd className="text-base word-deva">{line.devanagari}</dd>
                 </div>
-              </div>
+                {DIALECT_ORDER.map((d) =>
+                  d === activeDialect ? null : (
+                    <div key={d}>
+                      <dt className="text-xs text-ink-subtle">{DIALECTS[d].name.replace('Magar ', '').split(' (')[0]}</dt>
+                      <dd className="text-base word-primary">{turn.prompt.dialects[d].roman}</dd>
+                    </div>
+                  )
+                )}
+              </dl>
+            </details>
+          </article>
 
-              <div className="flex justify-end pt-1">
+          <div ref={repliesRef} tabIndex={-1} role="group" aria-label="Your reply" className="space-y-2.5 outline-none scroll-mt-20">
+            {!evaluation && <p className="text-sm font-semibold text-ink">How do you answer?</p>}
+            {Array.from(shuffledOrder(turn.options.length, turn.id), (at) => {
+              const option = turn.options[at];
+              const chosen = evaluation?.selectedOption.id === option.id;
+              if (evaluation && !chosen) return null;
+              const reply = option.dialects[activeDialect];
+              return (
                 <button
-                  onClick={handleNextTurn}
-                  className={`min-h-11 px-5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
-                    isBright
-                      ? 'bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 dark:border-transparent shadow-xs'
-                      : 'bg-stone-100 hover:bg-white text-stone-900'
+                  key={option.id}
+                  type="button"
+                  onClick={() => answer(option)}
+                  aria-disabled={chosen || undefined}
+                  className={`block text-left rounded-2xl border p-4 transition-colors ${
+                    chosen
+                      ? 'ml-4 sm:ml-12 w-[calc(100%-1rem)] sm:w-[calc(100%-3rem)] rounded-tr-md border-accent-line bg-accent-soft cursor-default'
+                      : 'w-full border-line bg-surface-1 hover:border-line-strong'
                   }`}
                 >
-                  <span>Continue Dialogue</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <span className="block font-semibold text-base word-primary">{reply.roman}</span>
+                  {chosen && (
+                    <span className="block mt-1 font-akkha text-lg leading-relaxed word-akkha" lang="mrr">
+                      {devaToAkkha(reply.devanagari)}
+                    </span>
+                  )}
+                  <span className="block mt-1 text-sm text-ink-muted">{option.english}</span>
                 </button>
-              </div>
+              );
+            })}
+          </div>
+
+          {/* Always in the page, so screen readers announce the note when it fills */}
+          <div ref={noteRef} className="scroll-mb-32">
+            <div role="status">
+              {evaluation && (
+                <>
+                  <p className="flex items-center gap-2 font-semibold text-ink">
+                    {evaluation.isCorrect ? (
+                      <Check className="w-5 h-5 text-jade" aria-hidden="true" />
+                    ) : (
+                      <X className="w-5 h-5 text-accent" aria-hidden="true" />
+                    )}
+                    {evaluation.isCorrect ? 'A respectful reply' : 'That would sound rude'}
+                  </p>
+                  <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">{evaluation.explanation}</p>
+                </>
+              )}
             </div>
-          )}
-        </div>
-      )}
-
-      {/* Scenario Completed Celebration State */}
-      {isCompleted && (
-        <div
-          className={`p-6 rounded-2xl border text-center space-y-4 animate-in zoom-in-95 ${
-            isBright ? 'bg-surface-1 border-line shadow-md' : 'bg-surface-1 border-line'
-          }`}
-        >
-          <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400 flex items-center justify-center mx-auto text-2xl">
-            <Award className="w-6 h-6" />
-          </div>
-
-          <div className="space-y-1 max-w-md mx-auto">
-            <h2 className="text-lg font-heading font-black text-stone-900 dark:text-white">
-              Dialogue Completed · कुराकानी सफल भयो
-            </h2>
-            <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
-              You reached the end of this conversation in {DIALECTS[activeDialect].name}.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <button
-              onClick={handleResetScenario}
-              className={`min-h-11 px-4 py-2 rounded-xl text-xs font-semibold border flex items-center gap-1.5 cursor-pointer ${
-                isBright
-                  ? 'bg-surface-1 hover:bg-surface-2 text-stone-800 border-line-strong'
-                  : 'bg-surface-1 hover:bg-stone-800 text-stone-200 border-line'
-              }`}
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Practice Again</span>
-            </button>
-
-            {selectedScenarioIndex < CONVERSATION_SCENARIOS.length - 1 && (
-              <button
-                onClick={() => handleSelectScenario(selectedScenarioIndex + 1)}
-                className={`min-h-11 px-5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer ${
-                  isBright
-                    ? 'bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 dark:border-transparent shadow-xs'
-                    : 'bg-stone-100 hover:bg-white text-stone-900'
-                }`}
-              >
-                <span>Next Scenario</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+            {evaluation && (
+              <button type="button" onClick={evaluation.isCorrect ? goOn : tryAgain} className={`mt-4 ${PRIMARY}`}>
+                {evaluation.isCorrect ? 'Continue' : 'Try another reply'}
+                {evaluation.isCorrect ? (
+                  <ArrowRight className="w-5 h-5" aria-hidden="true" />
+                ) : (
+                  <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                )}
               </button>
             )}
           </div>
-        </div>
+        </>
       )}
     </div>
   );

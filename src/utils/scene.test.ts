@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { SCENES, UPCOMING_SCENES } from '../data/scenes';
 import { CONVERSATION_SCENARIOS } from '../data/conversationsData';
@@ -12,7 +13,7 @@ import {
   splitFillSentence,
   exerciseAnswer,
   hotspotCoords,
-  isSceneUnlocked,
+  nextSceneIndex,
   isMagheSeason,
   currentSceneIndex,
   exchangeReplyText,
@@ -159,23 +160,35 @@ describe('scene engine', () => {
     expect(splitFillSentence(resolveSeal('wb-mountain')!)).toBeNull();
   });
 
-  it('unlocks scenes in order and opens the first unfinished one', () => {
-    expect(isSceneUnlocked(0, [])).toBe(true);
-    expect(isSceneUnlocked(1, [])).toBe(false);
-    expect(isSceneUnlocked(1, ['scene-morning'])).toBe(true);
+  it('keeps every scene open and starts at the first unfinished one', () => {
+    const screen = readFileSync('src/components/VillageScene.tsx', 'utf8');
+    expect(/\bLock\b|locked|disabled=\{!unlocked/i.test(screen)).toBe(false);
     expect(currentSceneIndex([])).toBe(0);
     expect(currentSceneIndex(['scene-morning'])).toBe(1);
     expect(currentSceneIndex(SCENES.map((s) => s.id))).toBe(SCENES.length - 1);
   });
 
-  it('opens the Maghe scene to everyone in the weeks around the festival', () => {
+  it('opens on the village, lists every scene below it, and leads back there', () => {
+    const screen = readFileSync('src/components/VillageScene.tsx', 'utf8');
+    expect(screen.includes('set="village"')).toBe(true);
+    expect(screen.includes('Back to the village')).toBe(true);
+    expect(screen.includes('wanted >= 0 ? wanted : null')).toBe(true);
+  });
+
+  it('offers the following scene, then any that were skipped', () => {
+    const all = SCENES.map((s) => s.id);
+    const last = all.length - 1;
+    expect(nextSceneIndex(0, [])).toBe(1);
+    expect(nextSceneIndex(last, [all[last]])).toBe(0);
+    expect(nextSceneIndex(last, [all[0], all[last]])).toBe(1);
+    expect(nextSceneIndex(last, all)).toBe(-1);
+  });
+
+  it('knows the weeks around Maghe Sankranti', () => {
     const winter = new Date(2027, 0, 5), summer = new Date(2027, 6, 5);
     expect(isMagheSeason(winter)).toBe(true);
     expect(isMagheSeason(new Date(2026, 11, 22))).toBe(true);
     expect(isMagheSeason(summer)).toBe(false);
-    expect(isSceneUnlocked(1, [], winter)).toBe(true);
-    expect(isSceneUnlocked(1, [], summer)).toBe(false);
-    expect(isSceneUnlocked(2, [], winter)).toBe(false);
   });
 
   it('blanks words regardless of capitalisation and keeps the sentence’s own spelling', () => {

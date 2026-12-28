@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
   WORKSPACES,
+  getSubTab,
+  sectionTabs,
   getWorkspaceForTab,
   formatVocabWordMetadata,
 } from './ui-makeover';
@@ -74,6 +76,17 @@ describe('UI Makeover Architecture (4 Destinations & Hero Word Dossier)', () => 
       expect(w.defaultTab).toBe(w.subTabs[0].id);
       expect(w.subTabs.map((t) => t.id)).toEqual([...w.tabs]);
     }
+  });
+
+  it('keeps Sources in the footer on every screen size, not in the Heritage tabs', () => {
+    const heritage = WORKSPACES.find((w) => w.id === 'heritage')!;
+    expect(sectionTabs(heritage).map((t) => t.id)).toEqual(['path', 'library', 'clans', 'wardrobe']);
+    expect(getSubTab('references').label).toBe('Sources');
+    const app = readFileSync(resolve(process.cwd(), 'src/App.tsx'), 'utf8');
+    const footer = app.slice(app.indexOf('<footer'), app.indexOf('</footer>'));
+    expect(footer.includes("'references'")).toBe(true);
+    expect(/<footer className="[^"]*\bhidden\b/.test(footer)).toBe(false);
+    expect(app.includes('footerOnly')).toBe(true);
   });
 
   it('formats vocabulary metadata as clean unboxed text with typographic separators (Zero-Pill Rule)', () => {
@@ -288,7 +301,8 @@ describe('UI Makeover Architecture (4 Destinations & Hero Word Dossier)', () => 
         for (let j = 0; j < bannedTokens.length; j++) {
           expect(source.includes(bannedTokens[j]), `${moduleFiles[i]} contains banned token ${bannedTokens[j]}`).toBe(false);
         }
-        expect(source.includes('stone-'), `${moduleFiles[i]} must use the stone palette`).toBe(true);
+        // Either the stone scale itself or the theme tokens built on it (text-ink, bg-surface-1)
+        expect(/stone-|\btext-ink\b/.test(source), `${moduleFiles[i]} must use the stone palette`).toBe(true);
         expect(source.includes('min-h-11'), `${moduleFiles[i]} must declare 44px (min-h-11) touch targets`).toBe(true);
       }
     });

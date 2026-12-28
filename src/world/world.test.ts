@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { SCENES } from '../data/scenes';
 import { COURTYARD_SPOTS } from '../data/courtyard';
 import { SET_IDS, SetId, buildSet } from './sets';
-import { box, createWriter, finishWriter } from './mesh-writer';
+import { box, createWriter, finishWriter, terrain } from './mesh-writer';
 
 const read = (rel: string) => readFileSync(resolve(process.cwd(), rel), 'utf8');
 
@@ -19,6 +19,21 @@ describe('mesh writer', () => {
     expect(colors).toHaveLength(count * 3);
     for (let i = 0; i < count; i++) {
       expect(Math.hypot(normals[i * 3], normals[i * 3 + 1], normals[i * 3 + 2])).toBeCloseTo(1, 4);
+    }
+  });
+});
+
+describe('terrain', () => {
+  it('writes a smooth, upward-facing sheet and leaves out skipped cells', () => {
+    const w = createWriter(4);
+    terrain(w, 0, 4, 0, 4, 4, 4, (x, z) => x * 0.5 + z * 0.25, () => 0x779955, (x, z) => x < 1 && z < 1);
+    const { positions, normals, count } = finishWriter(w);
+    expect(count).toBe((16 - 1) * 6);
+    for (let i = 0; i < count; i++) {
+      const o = i * 3;
+      expect(positions[o + 1]).toBeCloseTo(positions[o] * 0.5 + positions[o + 2] * 0.25, 4);
+      expect(Math.hypot(normals[o], normals[o + 1], normals[o + 2])).toBeCloseTo(1, 4);
+      expect(normals[o + 1]).toBeGreaterThan(0);
     }
   });
 });
@@ -43,6 +58,13 @@ describe('every set can be drawn', () => {
       const set = buildSet(scene.id as SetId);
       for (const h of scene.hotspots) expect(set.anchors[h.id], `${scene.id}/${h.id}`).toHaveLength(3);
     }
+  });
+
+  it('shows every scene in the village, with a second view for upright screens', () => {
+    expect(SET_IDS.includes('village')).toBe(true);
+    const set = buildSet('village');
+    for (const scene of SCENES) expect(set.anchors[scene.id], scene.id).toHaveLength(3);
+    expect(set.tall).toBeDefined();
   });
 
   it('has an anchor for every courtyard spot in all three homes', () => {

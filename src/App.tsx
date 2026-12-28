@@ -122,8 +122,9 @@ function AppContent() {
 
   // On every screen change: remember it, reset scroll, move focus to the new screen, update the title
   useEffect(() => {
-    lastTabByWorkspace.current[getWorkspaceForTab(currentTab)] = currentTab;
-    const label = getSubTab(currentTab).label;
+    const { label, footerOnly } = getSubTab(currentTab);
+    // A footer page is a side trip: its destination still opens where the learner left it
+    if (!footerOnly) lastTabByWorkspace.current[getWorkspaceForTab(currentTab)] = currentTab;
     document.title = currentTab === 'home' ? 'Akkha Magar · Learn Magar language & Akkha Lipi' : `${label} · Akkha Magar`;
     if (isFirstRender.current) {
       isFirstRender.current = false;
@@ -291,7 +292,7 @@ function AppContent() {
           ref={mainRef}
           tabIndex={-1}
           aria-label={getSubTab(currentTab).label}
-          className={`flex-1 w-full pb-[calc(7rem+env(safe-area-inset-bottom))] focus:outline-none ${
+          className={`flex-1 w-full pb-12 md:pb-28 focus:outline-none ${
             currentTab === 'home' ? '' : 'max-w-2xl mx-auto @container px-4 sm:px-6 pt-4 sm:pt-8'
           }`}
         >
@@ -323,7 +324,6 @@ function AppContent() {
                   onComplete={handleCompleteScene}
                   onMeetWord={handleMeetWord}
                   onAnswerWord={handleAnswerWord}
-                  onNavigate={navigate}
                 />
               )}
 
@@ -360,10 +360,7 @@ function AppContent() {
               {currentTab === 'clans' && <MagarClansAndDemography />}
 
               {currentTab === 'conversations' && (
-                <DailyConversationLab
-                  activeDialect={userStats.activeDialect}
-                  onSelectDialect={handleDialectSelect}
-                />
+                <DailyConversationLab activeDialect={userStats.activeDialect} />
               )}
 
               {currentTab === 'references' && <ReferencesAndLinks onSelectTab={navigate} />}
@@ -371,9 +368,9 @@ function AppContent() {
           </Suspense>
         </main>
 
-        {/* Desktop footer; clears the floating dock */}
-        <footer className="hidden md:block border-t border-line pb-28">
-          <div className="max-w-2xl mx-auto px-6 py-6 flex flex-wrap items-center justify-between gap-4 text-xs text-ink-muted">
+        {/* Footer; clears the floating dock */}
+        <footer className="border-t border-line pb-[calc(7rem+env(safe-area-inset-bottom))]">
+          <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6 flex flex-wrap items-center justify-between gap-4 text-xs text-ink-muted">
             <div className="flex items-center gap-3">
               <BrandMark />
               <div>

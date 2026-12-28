@@ -1,4 +1,4 @@
-import { MeshWriter, blob, box, hip, lathe, place, quad, rand, rod, slab, tri } from './mesh-writer';
+import { MeshWriter, blob, box, hip, lathe, place, quad, rand, rod, tri } from './mesh-writer';
 
 /**
  * Things found in a Magar hill village, built from simple shapes. Everything is an illustration made
@@ -222,21 +222,6 @@ export function marigolds(w: MeshWriter): void {
 export function haystack(w: MeshWriter): void {
   rod(w, [0, 0, 0], [0, 2.35, 0], 0.06, 0.04, C.wood);
   lathe(w, 0, 0.1, 0, [[0.55, 0], [0.72, 0.35], [0.7, 0.8], [0.45, 1.4], [0.1, 1.95]], (t, up) => ((Math.floor(t * 28) + Math.floor(up * 9)) % 2 ? 0xd9b362 : 0xcba353), 28);
-}
-
-/** Terraced hill made of stacked paper-cut layers */
-export function terraces(
-  w: MeshWriter,
-  cx: number, cz: number, baseY: number,
-  rx: number, rz: number,
-  levels: number, step: number,
-  crops: readonly number[], earth: number,
-  phase: number
-): void {
-  for (let i = 0; i < levels; i++) {
-    const k = 1 - (i / levels) ** 1.25 * 0.92;
-    slab(w, cx + i * 0.06 * Math.sin(phase), cz - i * 0.16, rx * k, rz * k, baseY + i * step - 0.4, baseY + (i + 1) * step, crops[Math.floor(rand(w) * crops.length)], earth, phase + i * 0.22, 46, 0.09);
-  }
 }
 
 /** Jagged far range; faces above the snow line are white. */
@@ -543,4 +528,93 @@ export function hen(w: MeshWriter, color: number): void {
   lathe(w, 0.115, 0.325, 0, [[0.016, 0], [0, 0.035]], C.flower, 5);
   rod(w, [0.14, 0.3, 0], [0.18, 0.29, 0], 0.012, 0.002, C.marigold, 5);
   rod(w, [-0.09, 0.18, 0], [-0.17, 0.29, 0], 0.05, 0.02, 0x3a2a20, 6);
+}
+
+/* ------------------------------------------------------------------ */
+/* Gol ghar: the round house                                           */
+/* ------------------------------------------------------------------ */
+
+const TAU = Math.PI * 2;
+const straws = [0xb8925a, 0xc7a368, 0xa9824c, 0xbd9860, 0xd0ae74];
+
+/** Combed thatch on a round roof: overlapping skirts from the eave to the top. */
+const roundThatch = (w: MeshWriter, r0: number, y0: number, r1: number, y1: number, layers: number, n: number, bow = 0): void => {
+  const at = (k: number): [number, number] => [r0 + (r1 - r0) * k, y0 + (y1 - y0) * k + Math.sin(k * Math.PI) * bow];
+  const grain = w.grain;
+  w.grain = 0.11;
+  for (let i = 0; i < layers; i++) {
+    const [ra, ya] = at(i / layers), [rb, yb] = at((i + 1) / layers);
+    const lip = i === 0 ? 0.13 : 0.055;
+    const tone = (t: number) => straws[(Math.floor(t * n) * 7 + i * 3) % 5];
+    lathe(w, 0, ya - lip, 0, [[ra, 0], [ra + 0.015, lip]], (t) => (Math.floor(t * n) % 3 ? 0x8d6c3d : 0x9f7c49), n);
+    lathe(w, 0, ya, 0, [[ra + 0.015, 0], [Math.max(0, rb - 0.02), yb - ya + 0.03]], tone, n);
+  }
+  w.grain = grain;
+  // Dark underside
+  lathe(w, 0, y0 - 0.12, 0, [[Math.max(0.01, r1), (y1 - y0) * 0.86], [r0 - 0.02, 0]], C.woodDark, 48);
+  // Straw ends hanging from the eave
+  const ends = Math.round(n * 1.1);
+  for (let i = 0; i < ends; i++) {
+    const a = (i / ends) * TAU + rand(w) * 0.03;
+    const s = Math.sin(a), c = Math.cos(a), l = 0.07 + rand(w) * 0.09;
+    rod(w, [s * (r0 - 0.01), y0 - 0.08, c * (r0 - 0.01)], [s * (r0 + 0.045), y0 - 0.12 - l, c * (r0 + 0.045)], 0.024, 0.008, straws[i % 5], 3);
+  }
+};
+
+/** Two-storey round house: clay and lime walls, a veranda all the way round, two roofs of combed thatch. `n` is how finely it is cut. */
+export function golGhar(w: MeshWriter, glow: MeshWriter, n = 72): void {
+  const R = 1.6, clay = 0xab3222, cream = 0xf0e4cd;
+  // Earthen plinth with a worn top, and a stone step
+  lathe(w, 0, 0, 0, [[2.72, 0], [2.68, 0.3]], (t) => (Math.floor(t * 60) % 4 ? 0xb06a3c : 0xa45f34), 60);
+  lathe(w, 0, 0.3, 0, [[2.68, 0], [0, 0.012]], 0xcf9263, 60);
+  box(w, 0.1, 0, 2.86, 1.15, 0.15, 0.42, C.stoneDark, 0.95, C.stonePale);
+  // One wall, two storeys: clay below, lime above, on each
+  const wall = (y: number, h: number, color: number, r = R) => lathe(w, 0, y, 0, [[r, 0], [r, h]], color, 60);
+  wall(0.3, 1.02, clay, R + 0.012);
+  wall(1.32, 1.0, cream);
+  wall(2.32, 0.72, clay, R + 0.012);
+  wall(3.04, 0.62, cream);
+  lathe(w, 0, 2.98, 0, [[R + 0.05, 0], [R + 0.05, 0.08]], C.woodDark, 60);
+  // Doorway and windows
+  place(w, 0, 0.3, R - 0.02, {}, () => {
+    box(w, 0, 0, 0, 0.8, 1.42, 0.1, C.woodDark);
+    box(w, 0, 0, 0.03, 0.58, 1.3, 0.05, 0x1f130c);
+    for (const s of [-1, 1]) box(w, s * 0.36, 0, 0.09, 0.1, 1.42, 0.1, C.wood);
+    box(w, 0, 1.38, 0.09, 0.98, 0.1, 0.14, C.wood);
+  });
+  for (const a of [-0.86, 0.86]) place(w, 0, 0, 0, { ry: a }, () => place(glow, 0, 0, 0, { ry: a }, () => latticeWindow(w, glow, 0, 0.92, R - 0.02, 0.44, 0.46)));
+  for (const a of [-0.62, 0.34]) place(w, 0, 0, 0, { ry: a }, () => place(glow, 0, 0, 0, { ry: a }, () => latticeWindow(w, glow, 0, 2.5, R - 0.01, 0.5, 0.42)));
+  // Veranda: twelve posts carry the skirt roof, which is fixed to the wall
+  for (let i = 0; i < 12; i++) {
+    const a = ((i + 0.5) / 12) * TAU, s = Math.sin(a) * 2.42, c = Math.cos(a) * 2.42;
+    rod(w, [s, 0.3, c], [s, 1.86, c], 0.06, 0.052, C.woodDark, 8);
+    lathe(w, s, 0.3, c, [[0.1, 0], [0.09, 0.08], [0.06, 0.09]], C.char, 8);
+    place(w, s, 1.7, c, { ry: a + Math.PI / 2 }, () => box(w, 0, 0, 0, 0.1, 0.1, 0.42, C.woodDark));
+  }
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * TAU, b = ((i + 1) / 24) * TAU;
+    rod(w, [Math.sin(a) * 2.42, 1.86, Math.cos(a) * 2.42], [Math.sin(b) * 2.42, 1.86, Math.cos(b) * 2.42], 0.05, 0.05, C.woodDark, 5);
+  }
+  roundThatch(w, 2.98, 1.78, R + 0.02, 2.5, 6, n);
+  // Rafters bracing the top roof, then the roof itself
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * TAU, s = Math.sin(a), c = Math.cos(a);
+    rod(w, [s * R, 3.2, c * R], [s * 2.16, 3.52, c * 2.16], 0.035, 0.03, C.woodDark, 5);
+  }
+  roundThatch(w, 2.38, 3.5, 0.14, 4.92, 8, n, 0.16);
+  lathe(w, 0, 4.9, 0, [[0.2, 0], [0.16, 0.1], [0.05, 0.24], [0, 0.26]], C.thatchDark, 12);
+  // Maize drying under the eaves, on both sides of the way in
+  for (let i = 0; i < 24; i++) {
+    const a = -1.5 + (i / 23) * 3;
+    if (Math.abs(a) < 0.16) continue;
+    const drop = 0.4 + rand(w) * 0.12;
+    lathe(w, Math.sin(a) * 2.6, 1.74 - drop, Math.cos(a) * 2.6, [[0.015, 0], [0.065, 0.07], [0.075, drop * 0.6], [0.03, drop]], i % 4 === 3 ? 0xd98a2b : C.maize, 6);
+  }
+  // Lantern by the door
+  place(w, 0.62, 1.5, 2.3, {}, () => {
+    rod(w, [0, 0.3, 0], [0, 0.12, 0], 0.008, 0.008, C.char, 4);
+    lathe(w, 0, -0.14, 0, [[0.06, 0], [0.06, 0.03]], C.char, 9);
+    lathe(w, 0, 0.06, 0, [[0.06, 0], [0.02, 0.07]], C.char, 9);
+  });
+  place(glow, 0.62, 1.5, 2.3, {}, () => lathe(glow, 0, -0.11, 0, [[0.045, 0], [0.05, 0.08], [0.035, 0.17]], 0xffc56a, 9));
 }
