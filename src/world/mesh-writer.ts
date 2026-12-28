@@ -379,3 +379,47 @@ export function terrain(
     put(i, j); put(i + 1, j + 1); put(i + 1, j);
   }
 }
+
+/**
+ * A piece of cloth: `at(u, v)` gives its surface for u and v from 0 to 1. Its front faces the side from which
+ * u runs left to right and v runs upwards. `back` draws the other side too.
+ */
+export function cloth(
+  w: MeshWriter,
+  nu: number, nv: number,
+  at: (u: number, v: number) => readonly [number, number, number],
+  paint: (u: number, v: number) => number,
+  back = false
+): void {
+  const row = nv + 1, p = new Float32Array((nu + 1) * row * 3), n = new Float32Array(p.length);
+  for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) p.set(at(i / nu, j / nv), (i * row + j) * 3);
+  // Normals from the neighbours; across the join when the first and last edges meet
+  const closed = Math.hypot(p[0] - p[nu * row * 3], p[1] - p[nu * row * 3 + 1], p[2] - p[nu * row * 3 + 2]) < 1e-4;
+  for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) {
+    const l = (closed && i === 0 ? nu - 1 : Math.max(0, i - 1)) * row + j, r = (closed && i === nu ? 1 : Math.min(nu, i + 1)) * row + j;
+    const d = i * row + Math.max(0, j - 1), u = i * row + Math.min(nv, j + 1), o = (i * row + j) * 3;
+    const ax = p[r * 3] - p[l * 3], ay = p[r * 3 + 1] - p[l * 3 + 1], az = p[r * 3 + 2] - p[l * 3 + 2];
+    const bx = p[u * 3] - p[d * 3], by = p[u * 3 + 1] - p[d * 3 + 1], bz = p[u * 3 + 2] - p[d * 3 + 2];
+    n[o] = ay * bz - az * by;
+    n[o + 1] = az * bx - ax * bz;
+    n[o + 2] = ax * by - ay * bx;
+  }
+  grow(w, nu * nv * (back ? 12 : 6));
+  const put = (i: number, j: number, side: 1 | -1) => {
+    const o = (i * row + j) * 3;
+    vertex(w, p[o], p[o + 1], p[o + 2], n[o] * side, n[o + 1] * side, n[o + 2] * side);
+  };
+  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
+    setShade(w, paint((i + 0.5) / nu, (j + 0.5) / nv));
+    put(i, j, 1); put(i + 1, j, 1); put(i + 1, j + 1, 1);
+    put(i, j, 1); put(i + 1, j + 1, 1); put(i, j + 1, 1);
+    if (!back) continue;
+    put(i, j, -1); put(i + 1, j + 1, -1); put(i + 1, j, -1);
+    put(i, j, -1); put(i, j + 1, -1); put(i + 1, j + 1, -1);
+  }
+}
+
+export const mixHex = (a: number, b: number, t: number): number => {
+  const f = (s: number) => Math.round(((a >> s) & 255) + (((b >> s) & 255) - ((a >> s) & 255)) * t);
+  return (f(16) << 16) | (f(8) << 8) | f(0);
+};

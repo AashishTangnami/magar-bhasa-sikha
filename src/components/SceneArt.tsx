@@ -1,5 +1,5 @@
 import React from 'react';
-import { VILLAGE_POSTER } from '../constants/scenePosters';
+import { ATTIRE_POSTER, VILLAGE_POSTER } from '../constants/scenePosters';
 
 /**
  * Scene 1 art: dawn in a Magar hill courtyard. Original flat, hand-cut illustration (viewBox 400×300).
@@ -502,6 +502,7 @@ export const SceneArt: React.FC<{ sceneId?: string; className?: string; titleId?
 }) => {
   const id = titleId ?? `${sceneId}-title`;
   if (sceneId === 'village') return <img id={id} src={VILLAGE_POSTER} alt="A Magar hill village with a round house, a feast, a dancer and a bazaar" className={`block w-full h-full object-cover ${className ?? ''}`} />;
+  if (sceneId === 'attire') return <img id={id} src={ATTIRE_POSTER} alt="A woman and a man in Magar dress, standing in a courtyard in front of a round house" className={`block w-full h-full object-cover ${className ?? ''}`} />;
   if (sceneId === 'scene-maghe') return <MagheArt className={className} titleId={id} />;
   if (sceneId === 'scene-sorathi') return <SorathiArt className={className} titleId={id} />;
   if (sceneId === 'scene-bazaar') return <BazaarArt className={className} titleId={id} />;

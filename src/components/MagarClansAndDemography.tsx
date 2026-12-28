@@ -1,514 +1,261 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
+import { Check, Copy, Search, X } from 'lucide-react';
+import {
+  CLAN_CUSTOMS, DEMOGRAPHIC_METRICS, DISTRICT_HIGHLIGHTS, DistrictHighlight, MAGAR_CLANS_DATA, MagarClan, PROVINCE_DISTRIBUTION,
+  ProvinceDistribution, SubClan, WIKIPEDIA_MAGAR_CLANS_SOURCE,
+} from '../data/clansAndDemographyData';
+import { useSafeTimeout } from '../hooks/useSafeTimeout';
+import type { ClanDemographyTab, MagarClansAndDemographyProps } from '../types/clansAndDemography';
+import { splitName } from '../utils/archive';
 import { matchSearchIndex } from '../utils/search-index';
 import { CLAN_SEARCH_INDEX } from '../utils/search-indexes';
-import {
-  MAGAR_CLANS_DATA,
-  DEMOGRAPHIC_METRICS,
-  PROVINCE_DISTRIBUTION,
-  DISTRICT_HIGHLIGHTS,
-  WIKIPEDIA_MAGAR_CLANS_SOURCE,
-  MagarClan,
-} from '../data/clansAndDemographyData';
-import {
-  MagarClansAndDemographyProps,
-  ClanDemographyTab,
-  ClanDialectFilter,
-} from '../types/clansAndDemography';
-import {
-  Users,
-  Search,
-  Shield,
-  MapPin,
-  HeartHandshake,
-  Check,
-  Copy,
-  ChevronDown,
-  ChevronUp,
-  BarChart3,
-  Flame,
-  Crown,
-  Info,
-  X,
-} from 'lucide-react';
-import { formatUnboxedMetadata } from '../utils/perception-impeccable-harness';
-import { useSafeTimeout } from '../hooks/useSafeTimeout';
+import { normalizeSearchQuery } from '../utils/uiux-laws';
+import { CardState, EntryCard, Facts, Lead, More, OpenCard, TopicPills, useOpenCard } from './HeritageCards';
 
-// Serene stone surface tokens (shared with Home hub aesthetic)
-const CARD = 'bg-surface-1 border-line';
-const INSET = 'bg-surface-0 border-line';
-const SEGMENT_TRACK = 'bg-surface-0 border-line';
-const SEGMENT_ACTIVE = 'bg-surface-2 text-stone-950 font-bold shadow-xs dark:bg-stone-800 dark:text-stone-100';
-const SEGMENT_IDLE = 'font-medium text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100';
-const BULLET = 'w-1 h-1 mt-1.5 rounded-full shrink-0 bg-amber-600 dark:bg-amber-400';
+const TOPICS = [
+  { id: 'clans', label: 'Clans' },
+  { id: 'demographics', label: 'Population' },
+  { id: 'customs', label: 'Customs' },
+] as const satisfies readonly { id: ClanDemographyTab; label: string }[];
 
-const CLAN_TABS = [
-  { id: 'clans', label: 'Clans & Septs', icon: Users },
-  { id: 'demographics', label: 'Demographics', icon: BarChart3 },
-  { id: 'customs', label: 'Kinship & Marriage', icon: HeartHandshake },
-] as const satisfies readonly { id: ClanDemographyTab; label: string; icon: typeof Users }[];
+const FIRST_CARD: Record<ClanDemographyTab, string> = {
+  clans: MAGAR_CLANS_DATA[0].id,
+  demographics: PROVINCE_DISTRIBUTION[0].province,
+  customs: CLAN_CUSTOMS[0].id,
+};
 
-export const MagarClansAndDemography: React.FC<MagarClansAndDemographyProps> = ({
-  className = '',
-}) => {
+/** Sub-clans we can say something about come first, then the names alone in two columns */
+const SubClans: React.FC<{ subClans: readonly SubClan[] }> = ({ subClans }) => {
+  const described = subClans.filter((s) => s.meaningOrNote || s.historicalRegion);
+  const named = subClans.filter((s) => !s.meaningOrNote && !s.historicalRegion);
+  return (
+    <div className="space-y-5">
+      {described.length > 0 && (
+        <ul className="space-y-4">
+          {described.map((sub) => (
+            <li key={sub.name}>
+              <p className="text-base font-semibold word-primary">
+                {sub.name} <span className="font-normal word-deva">{sub.nameNepali}</span>
+              </p>
+              <p className="text-sm text-ink-muted">{sub.historicalRegion}</p>
+              <p className="text-base text-ink-muted leading-relaxed">{sub.meaningOrNote}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+      {named.length > 0 && (
+        <ul className="grid grid-cols-2 gap-x-4 gap-y-3">
+          {named.map((sub) => (
+            <li key={sub.name} className="min-w-0 break-words text-base word-primary">
+              {sub.name} <span className="block text-sm word-deva">{sub.nameNepali}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+};
 
-  const [activeTab, setActiveTab] = useState<ClanDemographyTab>('clans');
-  const [searchQuery, setSearchQuery] = useState<string>('');
-  const [selectedDialectFilter, setSelectedDialectFilter] = useState<ClanDialectFilter>('All');
-  const [expandedClanId, setExpandedClanId] = useState<string | null>('thapa');
-  const [copiedClanId, setCopiedClanId] = useState<string | null>(null);
+const CopyClan: React.FC<{ clan: MagarClan }> = ({ clan }) => {
+  const [copied, setCopied] = useState(false);
   const timers = useSafeTimeout();
-
-  // Filtered Clans based on search & dialect filter
-  // Search hits (clan + sub-clan fields) from the prebuilt index into a reusable per-instance mask
-  const searchMaskRef = useRef<Uint8Array>(new Uint8Array(MAGAR_CLANS_DATA.length));
-  const filteredClans = useMemo(() => {
-    const mask = searchMaskRef.current;
-    matchSearchIndex(CLAN_SEARCH_INDEX, searchQuery, mask);
-    return MAGAR_CLANS_DATA.filter(
-      (clan, i) =>
-        mask[i] === 1 &&
-        (selectedDialectFilter === 'All' ||
-          clan.primaryDialect === selectedDialectFilter ||
-          clan.primaryDialect === 'Dhut & Kham' ||
-          clan.primaryDialect === 'All')
-    );
-  }, [searchQuery, selectedDialectFilter]);
-
-  // Total sub-clans count across database
-  const totalSubClansCount = useMemo(() => {
-    return MAGAR_CLANS_DATA.reduce((acc, curr) => acc + curr.subClans.length, 0);
-  }, []);
-
-  const handleCopyClan = (clan: MagarClan) => {
-    const text = `${clan.name} (${clan.nameNepali})
+  const copy = () => {
+    navigator.clipboard.writeText(`${clan.name} (${clan.nameNepali})
 Primary Dialect: ${clan.primaryDialect}
 Regions: ${clan.primaryRegions.join(', ')}
 Deity / Kulpuja: ${clan.deityOrKulpuja}
-Sub-Clans (${clan.subClans.length}): ${clan.subClans.map((s) => `${s.name} (${s.nameNepali})`).join(', ')}`;
-
-    navigator.clipboard.writeText(text);
-    setCopiedClanId(clan.id);
-    timers.schedule('copied', () => setCopiedClanId(null), 2000);
+Sub-Clans (${clan.subClans.length}): ${clan.subClans.map((s) => `${s.name} (${s.nameNepali})`).join(', ')}`).then(() => {
+      setCopied(true);
+      timers.schedule('copied', () => setCopied(false), 2000);
+    }, () => {});
   };
-
-
   return (
-    <div id="magar-clans-demography-page" className={`space-y-8 pb-12 ${className}`}>
-      {/* 1. Editorial Header & Segmented Switcher */}
-      <section className="reveal space-y-6">
-        <div className="flex flex-col gap-4 pb-6 border-b border-line">
-          <div className="space-y-2">
-            <div className="text-xs text-amber-800 dark:text-amber-400 font-semibold">
-              {formatUnboxedMetadata(['मगर थर, उपथर तथा जनसाङ्ख्यिकी', `${MAGAR_CLANS_DATA.length} Major Clans`, `${totalSubClansCount}+ Sub-clans`, '2021 Census'])}
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-heading font-black tracking-tight text-stone-900 dark:text-stone-100">
-              Magar Clans, Sub-Clans &amp; Demography
-            </h1>
-            <p className="text-sm text-stone-600 dark:text-stone-400 leading-relaxed">
-              A genealogical and demographic explorer documenting the historical lineages (सात थर र उपथरहरू), sacred Kulpuja traditions, and province-wise census distribution of the Magar indigenous nation.
-            </p>
-          </div>
+    <button type="button" onClick={copy} className="min-h-11 inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-ink cursor-pointer">
+      {copied ? <Check className="w-4 h-4" aria-hidden="true" /> : <Copy className="w-4 h-4" aria-hidden="true" />}
+      <span aria-live="polite">{copied ? 'Copied' : 'Copy'}</span>
+    </button>
+  );
+};
 
-          <div className={`self-start max-w-full flex items-center gap-1 p-1 rounded-xl border overflow-x-auto ${SEGMENT_TRACK}`}>
-            {CLAN_TABS.map((tab) => {
-              const Icon = tab.icon;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`min-h-11 whitespace-nowrap flex items-center gap-1.5 px-3.5 rounded-lg text-xs transition-all cursor-pointer ${
-                    activeTab === tab.id ? SEGMENT_ACTIVE : SEGMENT_IDLE
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Demographic Highlights */}
-        <div className="grid grid-cols-1 @sm:grid-cols-2 gap-3">
-          {DEMOGRAPHIC_METRICS.map((metric, index) => (
-            <div key={index} className={`p-4 rounded-xl border ${CARD}`}>
-              <div className="text-xs text-stone-500 dark:text-stone-400 mb-2">
-                {metric.badge}
-              </div>
-              <div className="text-2xl font-black tabular-nums tracking-tight text-stone-900 dark:text-white">
-                {metric.value}
-              </div>
-              <div className="text-xs font-bold mt-1 text-stone-900 dark:text-white">{metric.title}</div>
-              <div className="text-xs font-devanagari mt-0.5 word-deva">
-                {metric.titleNepali}
-              </div>
-              <div className="text-xs mt-1 text-stone-600 dark:text-stone-400">
-                {metric.subtitle}
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* TAB 1: CLANS & SUB-CLANS DIRECTORY */}
-      {activeTab === 'clans' && (
-        <section className="reveal space-y-5 animate-fadeIn">
-          <div className="flex flex-col gap-3">
-            <div className="relative">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400 dark:text-stone-500" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search clan, sub-clan or district (e.g. Tangnami, Darlami, Arghakhanchi, Gaha)"
-                aria-label="Search clans"
-                className="min-h-11 w-full pl-10 pr-12 py-2.5 rounded-xl text-xs sm:text-sm border transition-all outline-none bg-surface-1 border-line text-stone-900 placeholder:text-stone-400 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 dark:text-white dark:placeholder:text-stone-500 dark:focus:border-amber-500/50"
-              />
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery('')}
-                  aria-label="Clear search"
-                  className="absolute right-1 top-1/2 -translate-y-1/2 min-h-11 min-w-11 flex items-center justify-center rounded-lg cursor-pointer text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-white"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              )}
-            </div>
-
-            <div className={`self-start max-w-full flex items-center gap-1 p-1 rounded-xl border overflow-x-auto ${SEGMENT_TRACK}`}>
-              {(['All', 'Dhut', 'Kham', 'Kaike'] as const).map((d) => (
-                <button
-                  key={d}
-                  onClick={() => setSelectedDialectFilter(d)}
-                  className={`min-h-11 whitespace-nowrap px-3.5 rounded-lg text-xs transition-all cursor-pointer ${
-                    selectedDialectFilter === d ? SEGMENT_ACTIVE : SEGMENT_IDLE
-                  }`}
-                >
-                  {d === 'All' ? 'All Dialects' : d}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            {filteredClans.length === 0 ? (
-              <div className={`p-8 text-center rounded-2xl border ${CARD}`}>
-                <Info className="w-6 h-6 mx-auto text-stone-400 mb-2" />
-                <p className="text-sm font-semibold text-stone-900 dark:text-white">No clan or sub-clan matched your search.</p>
-                <p className="text-xs mt-1 text-stone-600 dark:text-stone-400">
-                  Try an English or Devanagari sub-clan name (e.g. Gaha, गाहा, Sinjali).
-                </p>
-              </div>
-            ) : (
-              filteredClans.map((clan) => {
-                const isExpanded = expandedClanId === clan.id;
-                const isCopied = copiedClanId === clan.id;
-
-                return (
-                  <div
-                    key={clan.id}
-                    className={`rounded-xl border transition-all overflow-hidden ${
-                      isExpanded
-                        ? 'bg-surface-1 border-line-strong'
-                        : `${CARD} hover:border-line-strong`
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setExpandedClanId(isExpanded ? null : clan.id)}
-                      aria-expanded={isExpanded}
-                      className="min-h-11 w-full p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left cursor-pointer select-none"
-                    >
-                      <div className="flex items-start sm:items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl border flex items-center justify-center font-black text-lg font-heading shrink-0 bg-amber-50 border-amber-200 text-amber-800 dark:bg-stone-950 dark:border-stone-800 dark:text-amber-400">
-                          {clan.name.charAt(0)}
-                        </div>
-                        <div>
-                          <h3 className="text-base font-bold font-heading text-stone-900 dark:text-white">
-                            {clan.name}{' '}
-                            <span className="font-devanagari font-normal text-sm word-deva">
-                              ({clan.nameNepali})
-                            </span>
-                          </h3>
-                          <div className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-                            {formatUnboxedMetadata([`${clan.subClans.length} sub-clans`, `${clan.primaryDialect} branch`, clan.primaryRegions.slice(0, 3).join(', ')])}
-                          </div>
-                        </div>
-                      </div>
-
-                      <span className="flex items-center gap-1 self-end sm:self-center text-xs font-semibold text-amber-800 dark:text-amber-400">
-                        <span>{isExpanded ? 'Collapse' : 'Lineage'}</span>
-                        {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                      </span>
-                    </button>
-
-                    {isExpanded && (
-                      <div className="p-4 sm:p-6 border-t space-y-5 border-line">
-                        <p className="font-story text-sm leading-relaxed text-stone-700 dark:text-stone-300">
-                          {clan.description}
-                        </p>
-
-                        <div className="grid grid-cols-1 @lg:grid-cols-2 gap-3">
-                          <div className={`p-3.5 rounded-xl border text-xs space-y-1 ${INSET}`}>
-                            <span className="text-xs text-stone-500 dark:text-stone-400 block">
-                              Historical Role · Magarat Legacy
-                            </span>
-                            <p className="text-stone-700 dark:text-stone-300 leading-relaxed">{clan.historicalRole}</p>
-                          </div>
-                          <div className={`p-3.5 rounded-xl border text-xs space-y-1 ${INSET}`}>
-                            <span className="text-xs text-stone-500 dark:text-stone-400 block">
-                              Sacred Deities · Kulpuja
-                            </span>
-                            <p className="text-stone-700 dark:text-stone-300 leading-relaxed">{clan.deityOrKulpuja}</p>
-                          </div>
-                        </div>
-
-                        <div className="space-y-2.5">
-                          <div className="flex items-center justify-between gap-2">
-                            <h4 className="font-heading text-sm font-bold text-stone-900 dark:text-white flex items-center gap-1.5">
-                              <Shield className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />
-                              <span>
-                                Documented Sub-Clans{' '}
-                                <span className="font-devanagari font-normal word-deva">(उपथरहरू तथा पाचा)</span>
-                              </span>
-                            </h4>
-                            <span className="text-xs text-stone-500 dark:text-stone-400">
-                              {clan.subClans.length} lineages
-                            </span>
-                          </div>
-
-                          <div className="grid grid-cols-1 @md:grid-cols-2 gap-2">
-                            {clan.subClans.map((sub, idx) => (
-                              <div key={idx} className={`p-3 rounded-xl border text-xs ${INSET}`}>
-                                <div className="flex items-baseline justify-between gap-1">
-                                  <span className="font-bold text-sm text-stone-900 dark:text-white">{sub.name}</span>
-                                  <span className="font-devanagari text-xs word-deva">{sub.nameNepali}</span>
-                                </div>
-                                {sub.historicalRegion && (
-                                  <div className="text-xs flex items-center gap-1 mt-0.5 text-stone-500 dark:text-stone-400">
-                                    <MapPin className="w-2.5 h-2.5" />
-                                    <span>{sub.historicalRegion}</span>
-                                  </div>
-                                )}
-                                {sub.meaningOrNote && (
-                                  <div className="text-xs mt-1.5 pt-1.5 border-t border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-400">
-                                    {sub.meaningOrNote}
-                                  </div>
-                                )}
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-
-                        <div className="pt-3 border-t border-stone-100 dark:border-stone-800/80 flex flex-wrap items-center justify-between gap-2">
-                          <div className="text-xs text-stone-500 dark:text-stone-400">
-                            <span className="uppercase tracking-wider">Key districts · </span>
-                            <span className="text-stone-700 dark:text-stone-300">{formatUnboxedMetadata(clan.primaryRegions)}</span>
-                          </div>
-
-                          <button
-                            onClick={() => handleCopyClan(clan)}
-                            className={`min-h-11 flex items-center gap-1.5 px-3 rounded-xl text-xs transition-colors cursor-pointer ${
-                              isCopied
-                                ? 'font-semibold text-amber-800 dark:text-amber-300'
-                                : 'font-medium text-stone-500 hover:text-stone-900 hover:bg-stone-100 dark:text-stone-400 dark:hover:text-white dark:hover:bg-stone-800'
-                            }`}
-                          >
-                            {isCopied ? <Check className="w-3.5 h-3.5 stroke-[2.5]" /> : <Copy className="w-3.5 h-3.5" />}
-                            <span>{isCopied ? 'Lineage Copied' : 'Copy Clan Details'}</span>
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })
-            )}
-          </div>
-          <p className="text-xs text-stone-500 dark:text-stone-400">
-            Sub-clan names compiled from{' '}
-            <a
-              href={WIKIPEDIA_MAGAR_CLANS_SOURCE}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-semibold text-amber-800 dark:text-amber-400 hover:underline"
-            >
-              Wikipedia · Magars
-            </a>{' '}
-            (CC BY-SA 4.0).
-          </p>
+export const ClanCard: React.FC<CardState & { clan: MagarClan; query: string }> = ({ clan, query, open, onToggle }) => {
+  const [title, nepali] = splitName(clan.name);
+  const [fullNepali, about] = splitName(clan.nameNepali);
+  const needle = normalizeSearchQuery(query);
+  const found = needle
+    ? clan.subClans.filter((s) => [s.name, s.nameNepali, s.meaningOrNote].some((text) => text && normalizeSearchQuery(text).includes(needle)))
+    : [];
+  return (
+    <OpenCard id={clan.id} title={title} nepali={nepali} open={open} onToggle={onToggle}>
+      {found.length > 0 && (
+        <section className="border-l-2 border-line-strong pl-4 space-y-3">
+          <h3 className="font-sans text-sm font-semibold text-ink">Found in this clan</h3>
+          <SubClans subClans={found} />
         </section>
       )}
+      <p className="text-base word-deva">
+        {fullNepali !== nepali && <span className="block">{fullNepali}</span>}
+        {about}
+      </p>
+      <Lead>{clan.description}</Lead>
+      <Facts
+        facts={[
+          { label: 'Historical role', text: clan.historicalRole },
+          { label: 'Deities and Kulpuja', text: clan.deityOrKulpuja },
+          { label: 'Main districts', text: clan.primaryRegions.join(', ') },
+          { label: 'Language branch', text: clan.primaryDialect },
+        ]}
+      />
+      <More label={`${clan.subClans.length} sub-clans`}>
+        <SubClans subClans={clan.subClans} />
+      </More>
+      <CopyClan clan={clan} />
+    </OpenCard>
+  );
+};
 
-      {/* TAB 2: PROVINCE & DISTRICT DEMOGRAPHICS */}
-      {activeTab === 'demographics' && (
-        <div className="space-y-10 animate-fadeIn">
-          <section className="reveal space-y-4">
-            <div>
-              <h2 className="text-base font-bold font-heading text-stone-900 dark:text-stone-100">
-                Province-Wise Population Distribution · प्रदेशगत वितरण
-              </h2>
-              <p className="text-xs text-stone-600 dark:text-stone-400">
-                {formatUnboxedMetadata(['National Census of Nepal 2021 (राष्ट्रिय जनगणना २०७८)', 'Total 2,013,708', `${PROVINCE_DISTRIBUTION.length} provinces`])}
-              </p>
-            </div>
+export const PopulationFigures: React.FC = () => (
+  <dl className="rounded-2xl border border-line bg-surface-1 px-5 divide-y divide-line">
+    {DEMOGRAPHIC_METRICS.map((m) => (
+      <div key={m.title} className="py-5">
+        <dt className="text-sm font-semibold text-ink">
+          {m.title}
+          <span className="block font-normal word-deva">{m.titleNepali}</span>
+        </dt>
+        <dd className="mt-1">
+          <span className="block font-heading font-bold text-2xl text-ink tabular-nums">{m.value}</span>
+          <span className="block text-sm text-ink-muted">{m.subtitle}</span>
+          <span className="block text-sm text-ink-muted">{m.badge}</span>
+        </dd>
+      </div>
+    ))}
+  </dl>
+);
 
-            <div className={`rounded-xl border divide-y divide-stone-200 dark:divide-stone-800 ${CARD}`}>
-              {PROVINCE_DISTRIBUTION.map((prov, idx) => (
-                <div key={idx} className="p-4 space-y-2.5">
-                  <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
-                    <div className="text-sm font-bold text-stone-900 dark:text-white">
-                      {prov.province}{' '}
-                      <span className="font-devanagari font-normal text-xs word-deva">
-                        ({prov.provinceNepali})
-                      </span>
-                    </div>
-                    <div className="text-sm font-bold tabular-nums text-stone-900 dark:text-white">
-                      {prov.population.toLocaleString()}{' '}
-                      <span className="font-normal text-stone-500 dark:text-stone-400">· {prov.percentage}%</span>
-                    </div>
-                  </div>
+export const ProvinceCard: React.FC<CardState & { province: ProvinceDistribution }> = ({ province: p, open, onToggle }) => (
+  <OpenCard
+    id={p.province} title={p.province} nepali={p.provinceNepali} note={`${p.population.toLocaleString('en')} · ${p.percentage}%`} open={open} onToggle={onToggle}
+  >
+    <div className="h-1.5 rounded-full bg-parchment overflow-hidden" aria-hidden="true">
+      <div className="h-full rounded-full bg-accent-strong" style={{ width: `${p.percentage}%` }} />
+    </div>
+    <Lead>{p.notes}</Lead>
+    <Facts facts={[{ label: 'Main districts', text: p.keyDistricts }]} />
+  </OpenCard>
+);
 
-                  <div className="w-full h-1.5 rounded-full overflow-hidden bg-stone-200 dark:bg-stone-800">
-                    <div
-                      className="h-full rounded-full bg-amber-600 dark:bg-amber-400 transition-all duration-1000"
-                      style={{ width: `${prov.percentage}%` }}
-                    />
-                  </div>
+export const DistrictCard: React.FC<CardState & { district: DistrictHighlight }> = ({ district: d, open, onToggle }) => {
+  const [title, nepali] = splitName(d.district);
+  return (
+    <OpenCard id={d.district} title={title} nepali={nepali} note={d.magarPercentage} open={open} onToggle={onToggle}>
+      <Facts
+        facts={[
+          { label: 'Magar population', text: d.magarPopulation },
+          { label: 'Province', text: d.province },
+          { label: 'Main clans', text: d.prominentClans },
+        ]}
+      />
+    </OpenCard>
+  );
+};
 
-                  <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">{prov.notes}</p>
-                  <div className="text-xs text-stone-500 dark:text-stone-400">
-                    <span className="uppercase tracking-wider">High density · </span>
-                    <span className="text-stone-700 dark:text-stone-300">{formatUnboxedMetadata(prov.keyDistricts)}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
+/** Heritage → Clans: the clans and their sub-clans, where Magar people live, and family customs. */
+export const MagarClansAndDemography: React.FC<MagarClansAndDemographyProps> = ({ className = '' }) => {
+  const [topic, setTopic] = useState<ClanDemographyTab>('clans');
+  const [query, setQuery] = useState('');
+  const { openId, setOpenId, toggle } = useOpenCard(FIRST_CARD.clans);
+  const maskRef = useRef(new Uint8Array(MAGAR_CLANS_DATA.length));
 
-          <section className="reveal space-y-4">
-            <div>
-              <h2 className="text-base font-bold font-heading text-stone-900 dark:text-stone-100">
-                Top Magar Concentration Districts · प्रमुख मगर बाहुल्य जिल्लाहरू
-              </h2>
-              <p className="text-xs text-stone-600 dark:text-stone-400">
-                Districts with high historical Magar demographic density and clan centers.
-              </p>
-            </div>
+  const clans = useMemo(() => {
+    matchSearchIndex(CLAN_SEARCH_INDEX, query, maskRef.current);
+    return MAGAR_CLANS_DATA.filter((_, i) => maskRef.current[i] === 1);
+  }, [query]);
 
-            <div className="grid grid-cols-1 @lg:grid-cols-2 gap-3">
-              {DISTRICT_HIGHLIGHTS.map((dh, i) => (
-                <div key={i} className={`p-4 rounded-xl border space-y-3 ${CARD}`}>
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <h3 className="text-sm font-bold font-heading text-stone-900 dark:text-white">{dh.district}</h3>
-                      <span className="text-xs text-stone-500 dark:text-stone-400">
-                        {dh.province} Province
-                      </span>
-                    </div>
-                    <div className="text-right">
-                      <span className="text-sm font-bold tabular-nums text-stone-900 dark:text-white block">
-                        {dh.magarPercentage}
-                      </span>
-                      <span className="text-xs text-stone-500 dark:text-stone-400">District ratio</span>
-                    </div>
-                  </div>
+  // The first clan found opens by itself, so the answer is on screen while typing
+  const search = (text: string) => {
+    setQuery(text);
+    matchSearchIndex(CLAN_SEARCH_INDEX, text, maskRef.current);
+    setOpenId(MAGAR_CLANS_DATA[maskRef.current.indexOf(1)]?.id ?? null);
+  };
+  const card = (id: string): CardState => ({ open: openId === id, onToggle: (title) => toggle(id, title) });
 
-                  <div className="pt-2.5 border-t border-stone-100 dark:border-stone-800/80 space-y-1.5 text-xs">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="text-xs text-stone-500 dark:text-stone-400">Magar population</span>
-                      <span className="font-bold tabular-nums text-stone-900 dark:text-white">{dh.magarPopulation}</span>
-                    </div>
-                    <div className="text-xs text-stone-600 dark:text-stone-400">
-                      <span className="text-xs text-stone-500 dark:text-stone-400">Prominent clans · </span>
-                      {formatUnboxedMetadata(dh.prominentClans)}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        </div>
+  return (
+    <div id="magar-clans-demography-page" className={`space-y-5 pb-12 ${className}`}>
+      <header className="space-y-1">
+        <h1 className="text-2xl sm:text-3xl font-heading font-black tracking-tight text-ink">Magar clans</h1>
+        <p className="text-sm text-ink-muted">Pick a topic and open a card.</p>
+      </header>
+
+      <TopicPills
+        topics={TOPICS}
+        chosen={topic}
+        onChoose={(id) => {
+          setTopic(id);
+          setQuery('');
+          setOpenId(FIRST_CARD[id]);
+        }}
+      />
+
+      {topic === 'clans' && (
+        <>
+          <div className="relative">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-ink-subtle" aria-hidden="true" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => search(e.target.value)}
+              placeholder="Find your clan"
+              aria-label="Search clans"
+              className="min-h-12 w-full pl-12 pr-12 rounded-2xl border border-line bg-surface-1 text-base text-ink placeholder:text-ink-subtle focus:border-line-strong"
+            />
+            {query && (
+              <button type="button" onClick={() => search('')} aria-label="Clear search" className="absolute right-1 top-1/2 -translate-y-1/2 min-h-11 min-w-11 flex items-center justify-center text-ink-muted hover:text-ink cursor-pointer">
+                <X className="w-5 h-5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+          {clans.length > 0 ? (
+            <ul className="space-y-3">
+              {clans.map((clan) => <ClanCard key={clan.id} clan={clan} query={query} {...card(clan.id)} />)}
+            </ul>
+          ) : (
+            <p role="status" className="py-6 text-base text-ink-muted">No clan found. Try another spelling, such as Gaha, गाहा or Sinjali.</p>
+          )}
+          <p className="text-sm text-ink-muted">
+            Sub-clan names compiled from{' '}
+            <a href={WIKIPEDIA_MAGAR_CLANS_SOURCE} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline underline-offset-4">Wikipedia · Magars</a>{' '}
+            (CC BY-SA 4.0).
+          </p>
+        </>
       )}
 
-      {/* TAB 3: KINSHIP, MARRIAGE & KULPUJA CUSTOMS */}
-      {activeTab === 'customs' && (
-        <div className="space-y-4 animate-fadeIn">
-          <section className="reveal p-6 rounded-2xl border space-y-3 bg-amber-950/[0.02] border-amber-900/15 dark:bg-amber-500/[0.03] dark:border-amber-500/20">
-            <div className="flex items-start gap-2">
-              <HeartHandshake className="w-4 h-4 mt-1 shrink-0 text-amber-700 dark:text-amber-400" />
-              <h2 className="text-base font-bold font-heading text-stone-900 dark:text-stone-100">
-                Magar Kinship &amp; Matrilateral Cross-Cousin Marriage{' '}
-                <span className="font-devanagari font-normal text-sm word-deva">
-                  (मामा-चेली फुपु-चेली विवाह परम्परा)
-                </span>
-              </h2>
-            </div>
-            <p className="font-story text-base leading-relaxed text-stone-700 dark:text-stone-300">
-              In traditional Magar society, marriage is rooted in strong exogamous clan systems (सगोत्रीय विवाह निषेध) paired with preferred <strong className="font-semibold text-stone-900 dark:text-white">matrilateral cross-cousin marriage</strong> (मामाको छोरीसँग विवाह गर्ने प्राचीन प्रथा). This customary practice preserves inter-clan kinship alliances (*Solti-Soltina* relationships), maintains land rights, and fosters lifelong bonds between allied Magar lineages.
-            </p>
+      {topic === 'demographics' && (
+        <>
+          <PopulationFigures />
+          <section className="space-y-3 pt-3">
+            <h2 className="font-heading font-bold text-xl text-ink">
+              By province <span className="block font-normal text-base word-deva">प्रदेशगत वितरण</span>
+            </h2>
+            <p className="text-sm text-ink-muted">National Census of Nepal 2021 (राष्ट्रिय जनगणना २०७८). The share is of all Magar people in Nepal.</p>
+            <ul className="space-y-3">
+              {PROVINCE_DISTRIBUTION.map((p) => <ProvinceCard key={p.province} province={p} {...card(p.province)} />)}
+            </ul>
           </section>
+          <section className="space-y-3 pt-3">
+            <h2 className="font-heading font-bold text-xl text-ink">
+              By district <span className="block font-normal text-base word-deva">प्रमुख मगर बाहुल्य जिल्लाहरू</span>
+            </h2>
+            <p className="text-sm text-ink-muted">Districts where many Magar people live. The share is of the district’s people.</p>
+            <ul className="space-y-3">
+              {DISTRICT_HIGHLIGHTS.map((d) => <DistrictCard key={d.district} district={d} {...card(d.district)} />)}
+            </ul>
+          </section>
+        </>
+      )}
 
-          <div className="reveal space-y-3">
-            <div className={`p-5 rounded-xl border space-y-3 ${CARD}`}>
-              <div className="flex items-start gap-2">
-                <Flame className="w-4 h-4 mt-0.5 shrink-0 text-amber-700 dark:text-amber-400" />
-                <h3 className="text-sm font-bold font-heading text-stone-900 dark:text-white">
-                  Kulpuja &amp; Pitri Puja{' '}
-                  <span className="font-devanagari font-normal word-deva">(कुलपूजा तथा कुल देवता)</span>
-                </h3>
-              </div>
-              <p className="font-story text-sm leading-relaxed text-stone-600 dark:text-stone-400">
-                Every Magar clan observes periodic <em>Kulpuja</em> (ancestral rites) every 3, 5, or 12 years. Rituals honor the <em>Baraha</em> (mountain boar spirit), <em>Sime-Bhume</em> (earth and spring deities), and ancient ancestors (*Pitri*). Scribes and elders gather to chant oral genealogies (*Pacha*) and cleanse household shrines.
-              </p>
-              <ul className="text-xs space-y-1.5 text-stone-700 dark:text-stone-300 pt-1">
-                <li className="flex items-start gap-2">
-                  <span className={BULLET} />
-                  <span>Strict prohibition of within-clan (*Sagotra*) marriage</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className={BULLET} />
-                  <span>Use of pure fermented millet brew (*Jhad/Chhyang*) in sacred offerings</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className={BULLET} />
-                  <span>Erection of sacred *Linga* wood totems during harvest festivals</span>
-                </li>
-              </ul>
-            </div>
-
-            <div className={`p-5 rounded-xl border space-y-3 ${CARD}`}>
-              <div className="flex items-start gap-2">
-                <Crown className="w-4 h-4 mt-0.5 shrink-0 text-amber-700 dark:text-amber-400" />
-                <h3 className="text-sm font-bold font-heading text-stone-900 dark:text-white">
-                  Clan Specialization in 12 &amp; 18 Magarat{' '}
-                  <span className="font-devanagari font-normal word-deva">(राज्य सञ्चालनमा भूमिका)</span>
-                </h3>
-              </div>
-              <p className="font-story text-sm leading-relaxed text-stone-600 dark:text-stone-400">
-                In the medieval confederacies of <em>Barha Magarat</em> (Gandaki) and <em>Athara Magarat</em> (Karnali/Rapti), governance was distributed harmoniously among clans:
-              </p>
-              <ul className="text-xs space-y-1.5 text-stone-700 dark:text-stone-300 pt-1">
-                <li className="flex items-start gap-2">
-                  <span className={BULLET} />
-                  <span><strong className="text-stone-900 dark:text-white">Thapa &amp; Rana</strong>: State administrators, ambassadors &amp; kingdom rulers</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className={BULLET} />
-                  <span><strong className="text-stone-900 dark:text-white">Ale</strong>: Scribes of Akkha Lipi, priests &amp; temple keepers</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className={BULLET} />
-                  <span><strong className="text-stone-900 dark:text-white">Pun, Gharti &amp; Budha</strong>: Mine masters, highland sentinels &amp; shamans</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className={BULLET} />
-                  <span><strong className="text-stone-900 dark:text-white">Roka</strong>: Border vanguard officers &amp; arbiters of customary law</span>
-                </li>
-              </ul>
-            </div>
-          </div>
-        </div>
+      {topic === 'customs' && (
+        <ul className="space-y-3">
+          {CLAN_CUSTOMS.map((entry) => <EntryCard key={entry.id} entry={entry} {...card(entry.id)} />)}
+        </ul>
       )}
     </div>
   );

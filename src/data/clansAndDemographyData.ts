@@ -1,3 +1,5 @@
+import type { ArchiveEntry } from '../types/culturalManuscript';
+
 export interface SubClan {
   name: string;
   nameNepali: string;
@@ -651,5 +653,42 @@ export const MAGAR_CLANS_DATA: MagarClan[] = [
       { name: 'Kalikote-Roka', nameNepali: 'कालिकोटे रोका', historicalRegion: 'Salyan / Dang', meaningOrNote: 'Defenders of highland ridges' },
       { name: 'Tarali-Rokaya', nameNepali: 'तराली रोकाया', historicalRegion: 'Dolpa (Tarakot)', meaningOrNote: 'Ancestral Kaike-speaking community in Tarakot' },
     ], WIKIPEDIA_SUBCLANS.roka),
+  },
+];
+
+/** How clans marry, honour their ancestors and shared the work of the kingdoms */
+export const CLAN_CUSTOMS: readonly ArchiveEntry[] = [
+  {
+    id: 'custom-marriage',
+    title: 'Magar Kinship & Matrilateral Cross-Cousin Marriage',
+    nepali: 'मामा-चेली फुपु-चेली विवाह परम्परा',
+    lead: 'In traditional Magar society, marriage is rooted in strong exogamous clan systems (सगोत्रीय विवाह निषेध) paired with preferred matrilateral cross-cousin marriage (मामाको छोरीसँग विवाह गर्ने प्राचीन प्रथा). This customary practice preserves inter-clan kinship alliances (Solti-Soltina relationships), maintains land rights, and fosters lifelong bonds between allied Magar lineages.',
+    facts: [],
+  },
+  {
+    id: 'custom-kulpuja',
+    title: 'Kulpuja & Pitri Puja',
+    nepali: 'कुलपूजा तथा कुल देवता',
+    lead: 'Every Magar clan observes periodic Kulpuja (ancestral rites) every 3, 5, or 12 years. Rituals honor the Baraha (mountain boar spirit), Sime-Bhume (earth and spring deities), and ancient ancestors (Pitri). Scribes and elders gather to chant oral genealogies (Pacha) and cleanse household shrines.',
+    facts: [{
+      label: 'Practices',
+      text: [
+        'Strict prohibition of within-clan (Sagotra) marriage',
+        'Use of pure fermented millet brew (Jhad/Chhyang) in sacred offerings',
+        'Erection of sacred Linga wood totems during harvest festivals',
+      ],
+    }],
+  },
+  {
+    id: 'custom-roles',
+    title: 'Clan Specialization in 12 & 18 Magarat',
+    nepali: 'राज्य सञ्चालनमा भूमिका',
+    lead: 'In the medieval confederacies of Barha Magarat (Gandaki) and Athara Magarat (Karnali/Rapti), governance was distributed harmoniously among clans:',
+    facts: [
+      { label: 'Thapa & Rana', text: 'State administrators, ambassadors & kingdom rulers' },
+      { label: 'Ale', text: 'Scribes of Akkha Lipi, priests & temple keepers' },
+      { label: 'Pun, Gharti & Budha', text: 'Mine masters, highland sentinels & shamans' },
+      { label: 'Roka', text: 'Border vanguard officers & arbiters of customary law' },
+    ],
   },
 ];

@@ -170,7 +170,7 @@ export const JOURNEY_CHAPTERS: readonly JourneyChapter[] = [
     ],
     sealIds: ['wb-mother'],
     tab: 'wardrobe',
-    practiceLabel: 'Dress your avatar',
+    practiceLabel: 'See the attire',
     rule: { kind: 'read', count: 0 },
   },
 ];

@@ -123,7 +123,8 @@
 
   /* Long-form story text: serif, generous leading, manuscript measure */
   .font-story {
-    font-family: 'Newsreader', 'Noto Serif Devanagari', Georgia, serif;
+    /* Noto Serif Devanagari is loaded in bold only; Mukta has the regular weight running text needs */
+    font-family: 'Newsreader', 'Mukta', Georgia, serif;
     font-optical-sizing: auto;
     line-height: 1.65;
   }

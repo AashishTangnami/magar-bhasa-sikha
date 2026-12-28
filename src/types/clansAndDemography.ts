@@ -3,5 +3,3 @@ export interface MagarClansAndDemographyProps {
 }
 
 export type ClanDemographyTab = 'clans' | 'demographics' | 'customs';
-
-export type ClanDialectFilter = 'All' | 'Dhut' | 'Kham' | 'Kaike';

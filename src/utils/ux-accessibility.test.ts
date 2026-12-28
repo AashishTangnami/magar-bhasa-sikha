@@ -4,7 +4,6 @@ import { LEARNING_MODULES, SAMPLE_AKKHA_GLYPHS } from '../constants/home';
 import { VOCAB_CATEGORIES } from '../constants/wordsLearner';
 import { DIALECT_CATEGORIES } from '../constants/dialectMatrix';
 import { SAND_TRACING_TABS, DEFAULT_SAND_GLYPH_ID, SAND_CANVAS_PALETTES } from '../constants/sandTracing';
-import { AVATAR_CATEGORY_FILTERS } from '../constants/avatarWardrobe';
 import { HERITAGE_TABS } from '../constants/culturalManuscript';
 
 describe('UI constants rendered by the app', () => {
@@ -20,7 +19,6 @@ describe('UI constants rendered by the app', () => {
     expect(DIALECT_CATEGORIES.length).toBeGreaterThan(0);
     expect(SAND_TRACING_TABS.length).toBe(3);
     expect(DEFAULT_SAND_GLYPH_ID).toBe('vowel-a');
-    expect(AVATAR_CATEGORY_FILTERS.length).toBe(4);
     expect(HERITAGE_TABS.length).toBe(7);
   });
 

@@ -245,12 +245,12 @@ export const REFERENCES_DATA: ReferenceItem[] = [
   {
     id: 'sitemap-wardrobe',
     category: 'sitemap',
-    title: 'Traditional Attire & Avatar Wardrobe (भेषभूषा तथा अवतार)',
+    title: 'Traditional Attire (भेषभूषा)',
     titleNepali: 'भाङ्ग्रा, घालेक, कण्ठ, मुन्द्री र सिरबन्दी सहितको अवतार कक्ष',
     authorOrOrg: 'Akkha Magar Wardrobe Engine',
-    description: 'Avatar customization studio allowing learners to equip authentic Magar garments and heirloom jewelry unlocked through lessons and quiz mastery.',
+    description: 'A woman and a man in traditional Magar dress. Each garment and ornament can be seen up close, taken off and put back on.',
     internalTab: 'wardrobe',
-    tags: ['Avatar Wardrobe', 'Bhangra', 'Ghalek', 'Kantha', 'Sirbandi', 'Cultural Attire'],
+    tags: ['Attire', 'Bhangra', 'Ghalek', 'Kantha', 'Sirbandi', 'Cultural Attire'],
     yearOrType: 'In-App Module',
   },
   {

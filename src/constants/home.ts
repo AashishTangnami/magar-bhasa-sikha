@@ -37,7 +37,7 @@ export const LEARNING_MODULES: readonly LearningModule[] = [
     id: 'clans',
     title: 'Clans & Demography',
     nepali: 'थर र जनसाङ्ख्यिकी',
-    tag: '7 Clans • 70+ Sub-Clans',
+    tag: '8 Clans • 211 Sub-Clans',
     iconName: 'Users',
     summary: 'Genealogy of Thapa, Ale, Rana, Budhathoki, Roka, Gharti, and Pun clans.',
   },
@@ -51,11 +51,11 @@ export const LEARNING_MODULES: readonly LearningModule[] = [
   },
   {
     id: 'wardrobe',
-    title: 'Cultural Attire & Avatar',
+    title: 'Magar Attire',
     nepali: 'परम्परागत भेषभूषा',
     tag: 'Mundri • Kachhad',
     iconName: 'Crown',
-    summary: 'Customize your cultural avatar with authentic ornaments and costumes.',
+    summary: 'See traditional dress and ornaments up close, piece by piece.',
   },
   {
     id: 'references',
