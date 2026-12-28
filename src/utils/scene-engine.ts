@@ -75,16 +75,17 @@ export function isMagheSeason(date: Date): boolean {
   return (date.getMonth() === 11 && date.getDate() >= 20) || (date.getMonth() === 0 && date.getDate() <= 20);
 }
 
-/** Scenes unlock in order; the festival scene is also open to everyone in its season. */
-export function isSceneUnlocked(index: number, completedIds: readonly string[], today?: Date): boolean {
-  if (index === 0 || completedIds.includes(SCENES[index - 1].id)) return true;
-  return today !== undefined && SCENES[index].id === MAGHE_SCENE_ID && isMagheSeason(today);
-}
-
 /** First unfinished scene, or the last one when every scene is finished. */
 export function currentSceneIndex(completedIds: readonly string[]): number {
   for (let i = 0; i < SCENES.length; i++) if (!completedIds.includes(SCENES[i].id)) return i;
   return SCENES.length - 1;
+}
+
+/** The scene to offer after `index`: the following one, then the first unfinished one; -1 when there is none. */
+export function nextSceneIndex(index: number, completedIds: readonly string[]): number {
+  if (index + 1 < SCENES.length) return index + 1;
+  const unfinished = currentSceneIndex(completedIds);
+  return unfinished === index ? -1 : unfinished;
 }
 
 /** A reply shown as its example sentence when it has one, otherwise as the word itself. */

@@ -17,6 +17,8 @@ export interface MeshWriter {
   seed: number;
   /** ± brightness variation applied per face */
   grain: number;
+  /** How finely round shapes are cut: 1 up close, less for things that are small in the picture */
+  detail: number;
 }
 
 export interface MeshData {
@@ -41,6 +43,7 @@ export function createWriter(capacity = 4096, seed = 7): MeshWriter {
     stack: [],
     seed,
     grain: 0.05,
+    detail: 1,
   };
 }
 
@@ -117,6 +120,10 @@ export function worldPoint(w: MeshWriter, x: number, y: number, z: number): [num
     m[8] * x + m[9] * y + m[10] * z + m[11],
   ];
 }
+
+/** Segments left after `detail`; shapes already simpler than `least` are kept as they are */
+const cut = (w: MeshWriter, segments: number, least: number): number =>
+  Math.min(segments, Math.max(least, Math.round(segments * w.detail)));
 
 const shade = new Float64Array(3);
 function setShade(w: MeshWriter, hex: number): void {
@@ -219,6 +226,7 @@ export function lathe(
   segments = 14,
   depth = 1
 ): void {
+  segments = cut(w, segments, 4);
   const n = profile.length;
   const height = profile[n - 1][1] - profile[0][1] || 1;
   // Slope of the outline at each profile point gives the smooth normal
@@ -262,6 +270,8 @@ export function blob(
   segments = 12,
   rings = 8
 ): void {
+  segments = cut(w, segments, 5);
+  rings = cut(w, rings, 3);
   grow(w, segments * rings * 6);
   for (let i = 0; i < rings; i++) {
     const a0 = (i / rings) * Math.PI, a1 = ((i + 1) / rings) * Math.PI;
@@ -289,6 +299,7 @@ export function blob(
 
 /** Tapered rod between two points: arms, poles, branches, beams. */
 export function rod(w: MeshWriter, a: P3, b: P3, r0: number, r1: number, color: number, segments = 7): void {
+  segments = cut(w, segments, 3);
   const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
   const len = Math.hypot(dx, dy, dz) || 1;
   const ax = dx / len, ay = dy / len, az = dz / len;
@@ -313,34 +324,6 @@ export function rod(w: MeshWriter, a: P3, b: P3, r0: number, r1: number, color: 
   }
 }
 
-/** One paper-cut layer of land: a wobbly outline with a flat top and an earth face. */
-export function slab(
-  w: MeshWriter,
-  cx: number, cz: number,
-  rx: number, rz: number,
-  y0: number, y1: number,
-  topColor: number, sideColor: number,
-  phase: number,
-  segments = 40,
-  wobble = 0.1
-): void {
-  const edge = (i: number): [number, number] => {
-    const t = (i / segments) * Math.PI * 2;
-    const k = 1 + wobble * (Math.sin(t * 3 + phase) * 0.6 + Math.sin(t * 5 + phase * 2.3) * 0.3 + Math.sin(t * 9 + phase * 1.7) * 0.12);
-    return [cx + Math.sin(t) * rx * k, cz + Math.cos(t) * rz * k];
-  };
-  const keep = w.seed;
-  for (let i = 0; i < segments; i++) {
-    const [x0, z0] = edge(i), [x1, z1] = edge(i + 1);
-    w.seed = keep; // one even shade across the field
-    tri(w, [cx, y1, cz], [x0, y1, z0], [x1, y1, z1], topColor);
-  }
-  for (let i = 0; i < segments; i++) {
-    const [x0, z0] = edge(i), [x1, z1] = edge(i + 1);
-    quad(w, [x0, y0, z0], [x1, y0, z1], [x1, y1, z1], [x0, y1, z0], sideColor);
-  }
-}
-
 /** The same triangles ordered nearest first from (ex, ey, ez), so hidden surfaces are rejected before shading. */
 export function sortNearFirst(mesh: MeshData, ex: number, ey: number, ez: number): MeshData {
   const faces = mesh.count / 3;
@@ -362,4 +345,37 @@ export function sortNearFirst(mesh: MeshData, ex: number, ey: number, ez: number
     return out;
   };
   return { positions: pick(p), normals: pick(mesh.normals), colors: pick(mesh.colors), count: mesh.count };
+}
+
+/** A smooth stretch of land: heights and colours come from functions of (x, z). */
+export function terrain(
+  w: MeshWriter,
+  x0: number, x1: number, z0: number, z1: number,
+  nx: number, nz: number,
+  height: (x: number, z: number) => number,
+  color: (x: number, z: number, y: number, up: number) => number,
+  skip?: (x: number, z: number) => boolean
+): void {
+  const dx = (x1 - x0) / nx, dz = (z1 - z0) / nz, row = nz + 1;
+  const ys = new Float32Array((nx + 1) * row), cs = new Uint32Array((nx + 1) * row), ns = new Float32Array((nx + 1) * row * 3);
+  for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) {
+    const x = x0 + i * dx, z = z0 + j * dz, k = i * row + j, e = 0.12;
+    ys[k] = height(x, z);
+    const a = (height(x - e, z) - height(x + e, z)) / (2 * e), c = (height(x, z - e) - height(x, z + e)) / (2 * e), l = Math.hypot(a, 1, c);
+    ns[k * 3] = a / l; ns[k * 3 + 1] = 1 / l; ns[k * 3 + 2] = c / l;
+    cs[k] = color(x, z, ys[k], 1 / l);
+  }
+  grow(w, nx * nz * 6);
+  const put = (i: number, j: number) => {
+    const k = i * row + j, keep = w.grain;
+    w.grain = 0.012;
+    setShade(w, cs[k]);
+    w.grain = keep;
+    vertex(w, x0 + i * dx, ys[k], z0 + j * dz, ns[k * 3], ns[k * 3 + 1], ns[k * 3 + 2]);
+  };
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+    if (skip?.(x0 + (i + 0.5) * dx, z0 + (j + 0.5) * dz)) continue;
+    put(i, j); put(i, j + 1); put(i + 1, j + 1);
+    put(i, j); put(i + 1, j + 1); put(i + 1, j);
+  }
 }

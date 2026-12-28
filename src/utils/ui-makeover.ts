@@ -9,6 +9,8 @@ export interface WorkspaceSubTab {
   readonly nepaliLabel: string;
   readonly iconName: string;
   readonly description?: string;
+  /** Reached from the footer and search, not from the section tabs */
+  readonly footerOnly?: boolean;
 }
 
 export interface WorkspaceConfig {
@@ -71,14 +73,14 @@ export const WORKSPACES: readonly WorkspaceConfig[] = [
     label: 'Heritage',
     nepaliLabel: 'सम्पदा',
     iconName: 'ScrollText',
-    description: 'The Roots Path, dances, history, clans, traditional attire and the sources behind it all.',
+    description: 'The Roots Path, dances, history, clans and traditional attire.',
     tabs: ['path', 'library', 'clans', 'wardrobe', 'references'] as const,
     subTabs: [
       { id: 'path', label: 'Roots Path', nepaliLabel: 'जराको बाटो', iconName: 'Route' },
       { id: 'library', label: 'Archive', nepaliLabel: 'सम्पदा र नृत्य', iconName: 'ScrollText' },
       { id: 'clans', label: 'Clans', nepaliLabel: 'थर र जनसङ्ख्या', iconName: 'Users' },
       { id: 'wardrobe', label: 'Attire', nepaliLabel: 'परम्परागत भेषभूषा', iconName: 'Crown' },
-      { id: 'references', label: 'Sources', nepaliLabel: 'स्रोत तथा ग्रन्थसूची', iconName: 'Bookmark' },
+      { id: 'references', label: 'Sources', nepaliLabel: 'स्रोत तथा ग्रन्थसूची', iconName: 'Bookmark', footerOnly: true },
     ],
     defaultTab: 'path',
   },
@@ -95,6 +97,9 @@ export function getWorkspaceForTab(tab: NavTabId): WorkspaceId {
   }
   return 'home';
 }
+
+/** The sub-sections shown as tabs at the top of a destination */
+export const sectionTabs = (workspace: WorkspaceConfig): readonly WorkspaceSubTab[] => workspace.subTabs.filter((sub) => !sub.footerOnly);
 
 /** The sub-section config (label, Nepali label, icon) for a tab. */
 export function getSubTab(tab: NavTabId): WorkspaceSubTab {

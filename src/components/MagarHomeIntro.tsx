@@ -89,7 +89,7 @@ export const MagarHomeIntro: React.FC<MagarHomeIntroProps> = ({
               <img src={SCENE_POSTERS[MAGHE_SCENE_ID]} alt="" width={96} height={64} loading="lazy" className="w-24 h-16 rounded-xl object-cover shrink-0" />
               <span className="flex-1 min-w-0">
                 <span className="block font-semibold text-ink">Maghe Sankranti is in mid-January</span>
-                <span className="block text-sm text-ink-muted">The festival scene is open to everyone this season.</span>
+                <span className="block text-sm text-ink-muted">Join the family for the festival feast.</span>
               </span>
               <ArrowRight className="w-5 h-5 text-ink-muted shrink-0" aria-hidden="true" />
             </button>

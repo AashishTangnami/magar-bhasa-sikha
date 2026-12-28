@@ -154,7 +154,9 @@ describe('Memory Safety Hardening', () => {
 
     it('daily conversation cancels speech on unmount', () => {
       const src = readSource('src/components/DailyConversationLab.tsx');
-      expect(/return \(\) => \{[\s\S]{0,600}speechSynthesis\.cancel\(\)/.test(src)).toBe(true);
+      expect(/return \(\) => \{\s*stopSpeaking\(\)/.test(src)).toBe(true);
+      const voice = readSource('src/utils/pronounce.ts');
+      expect(/function stopSpeaking[\s\S]{0,200}speechSynthesis\.cancel\(\)/.test(voice)).toBe(true);
     });
 
     it('copy-feedback components use the unmount-safe timeout hook', () => {

@@ -25,7 +25,7 @@ import { DialectId, UserStats } from '../types';
 import { DIALECTS } from '../data/dialectData';
 import { NavTabId } from '../types/navbar';
 import { useTheme } from '../context/ThemeContext';
-import { WORKSPACES, WorkspaceId, getSubTab, getWorkspaceForTab } from '../utils/ui-makeover';
+import { WORKSPACES, WorkspaceId, getSubTab, getWorkspaceForTab, sectionTabs } from '../utils/ui-makeover';
 import { bindDismiss } from '../utils/dismiss';
 
 /* ------------------------------------------------------------------ */
@@ -394,12 +394,13 @@ export const SectionTabs: React.FC<{ currentTab: NavTabId; onSelectTab: (tab: Na
     activeRef.current?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }, [currentTab]);
 
-  if (!ws || ws.subTabs.length < 2) return null;
+  const tabs = ws ? sectionTabs(ws) : [];
+  if (!ws || tabs.length < 2) return null;
 
   return (
     <nav aria-label={`${ws.label} sections`} className="-mx-4 sm:-mx-6 mb-6">
       <ul className="flex gap-2 overflow-x-auto snap-x snap-mandatory scroll-px-4 sm:scroll-px-6 scrollbar-none fade-x px-4 sm:px-6 py-1">
-        {ws.subTabs.map((sub) => {
+        {tabs.map((sub) => {
           const active = sub.id === currentTab;
           return (
             <li key={sub.id} className="snap-start shrink-0">

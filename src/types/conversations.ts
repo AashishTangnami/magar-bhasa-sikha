@@ -36,6 +36,8 @@ export interface DialogueTurn {
 export interface ConversationScenario {
   id: string;
   dayNumber: number;
+  /** One or two words, for the dialogue chooser */
+  shortTitle: string;
   title: string;
   nepaliTitle: string;
   location: string;

@@ -2,6 +2,7 @@ import morning from '../assets/world/scene-morning.webp';
 import maghe from '../assets/world/scene-maghe.webp';
 import sorathi from '../assets/world/scene-sorathi.webp';
 import bazaar from '../assets/world/scene-bazaar.webp';
+import village from '../assets/world/village.webp';
 
 /** Still pictures of the 3D scenes (rendered from src/world), for cards and thumbnails. */
 export const SCENE_POSTERS: Readonly<Record<string, string>> = {
@@ -10,3 +11,5 @@ export const SCENE_POSTERS: Readonly<Record<string, string>> = {
   'scene-sorathi': sorathi,
   'scene-bazaar': bazaar,
 };
+
+export const VILLAGE_POSTER: string = village;
